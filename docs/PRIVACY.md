@@ -1,0 +1,10 @@
+# Privacy and safe publication
+
+This project handles potentially sensitive keyboard history. Work offline, read only, with the user's own data or data they are explicitly authorised to use. No telemetry, no automatic uploads, no automatic GitHub pushes, no account access, and no jailbreak or system protection changes for the core workflow.
+
+- Store actual samples, decoded words, reports containing text, device backups and export archives outside the repository (e.g. `~/KeyboardMigration-private/`). Prefer owner-only file and directory permissions. Avoid cloud-synchronised folders for private samples.
+- Use synthetic words and synthetic binary fixtures in tests, issue reports and documentation. Never submit actual database files or full hex dumps to coding agents or public issues. Aggregate diagnostics should omit usernames, identifying paths, filenames containing identifiers, raw words and raw hashes of real personal artefacts.
+- Review extracted vocabulary and shortcuts before exporting. Text replacements can contain personal details. Optional filters can identify obvious sensitive patterns but cannot guarantee sanitisation. Users must understand that importing a dictionary gives the destination keyboard access to those entries and is subject to its privacy settings.
+- Before publishing, inspect tracked files, staged diffs and all commit history; .gitignore does not protect already tracked files. Scan for private file names, credentials and personally identifying text. Never publish if any real source data or generated personal exports are present.
+- Do not directly modify Apple system files or existing Gboard data. Use supported import interfaces. Back up the destination's existing dictionary locally and use a small synthetic test before bulk import.
+- Obtain explicit maintainer approval of the licence, repository visibility and final contents before public creation or push. If sensitive content is accidentally committed, stop publication and remediate history before proceeding; if already exposed, treat as disclosed.
