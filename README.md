@@ -89,6 +89,7 @@ to an operator-chosen private directory (owner-only permissions).
 - [Controlled typing experiments](docs/experiments/controlled_typing.md)
 - [Research log](docs/RESEARCH_LOG.md)
 - [Privacy and publication rules](docs/PRIVACY.md)
+- [Packaging and installation](docs/PACKAGING.md)
 - [Coding agent instructions](AGENTS.md)
 
 The project is independent. Apple and Gboard are trademarks of their
