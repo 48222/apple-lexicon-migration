@@ -1,39 +1,47 @@
-"""Strict experimental parser for Apple's ``DynamicDictionary-9`` lexicon.
+"""Strict parser for Apple's ``DynamicDictionary-9`` lexicon.
 
-Status: EXPERIMENTAL (layout cross-validated against 11 local samples; field
-semantics largely unverified). See docs/formats/dynamic_dictionary_9.md for
-the evidence table.
+Status: layout and several field encodings are **confirmed** against 11 local
+samples; some *meanings* remain inferred. See
+``docs/formats/metadata_semantics.md`` for the evidence table.
 
-Validated record layout
-=======================
+Record layout
+=============
 
-============================  ==============================================
+============================  =================================================
 Bytes                         Interpretation (status)
-============================  ==============================================
-0..19                         ``DynamicDictionary-9`` + NUL (confirmed)
-20..23                        big-endian uint32; equals the number of records
-                              in all 11 local samples (entry count now
-                              consistently matches, still checked rather than
-                              trusted)
-record prefix                 if first byte == 0xC0: 4-byte prefix
-                              ``[c0][b1][b2][b3]``; otherwise 2-byte prefix
-                              ``[b0][b1]`` (b0 in 0x83..0xBF observed)
-count                         1 byte, or 2 bytes when the first byte has its
-                              high bit set (boundary rule confirmed; numeric
-                              interpretation UNVERIFIED: could be LE-u16
-                              padded or 7-bit continuation)
-3 bytes                       always zero in every validated record
-                              (interpretation UNKNOWN)
-4 bytes                       big-endian uint32; 0 = absent. Non-zero values
-                              decode as Unix-like seconds in a narrow 2011
-                              window (epoch UNVERIFIED). byte1 == 0xC0
-                              correlates with presence (1395/1401 records)
-word bytes .. NUL             exact UTF-8 word + NUL terminator (confirmed)
-============================  ==============================================
+============================  =================================================
+0..19                         ``DynamicDictionary-9`` + NUL            (confirmed)
+20..23                        big-endian uint32 entry count            (confirmed:
+                              equals parsed record count in all samples; still
+                              checked, never used to bound the parse)
+prefix                        first byte == 0xC0 -> 4 bytes
+                              ``[c0][flag][b2][b3]``;
+                              else 2 bytes ``[b0][b1]`` (b0 in 0x83..0xBF)
+                                                                            (confirmed)
+count                         1 or 2 bytes, variable-length little-endian:
+                              the high bit of the first byte marks a 2nd
+                              byte; value = (b0 & 0x7F) | (b1 << 7)
+                                                                            (confirmed encoding;
+                                                                             meaning inferred:
+                                                                             cumulative frequency)
+3 bytes                       always zero                              (confirmed;
+                                                                         meaning unknown)
+4 bytes                       big-endian uint32 "dated" timestamp,
+                              0 = absent, decoded as CFAbsoluteTime
+                                                                            (epoch confirmed for
+                                                                             meta.dat; applied here
+                                                                             as inferred)
+word bytes .. NUL             exact UTF-8 word + NUL                    (confirmed)
+============================  =================================================
+
+Timestamp-presence flag (confirmed): for ``c0``-prefixed records, byte 1 of the
+prefix (``prefix[1]``) gates whether the timestamp field is non-zero. Values
+0..9 appear as small flag/level codes (meaning inferred); the special value
+0xC0 marks a dated record (timestamp present 1376/1376 in ``en``).
 
 The parser never skips bytes, validates the zero gap, requires strict UTF-8
-and a full consuming parse, and reports every stop precisely. Words are not
-globally sorted; ordering is reported as an observation only.
+and a full consuming parse, and reports every stop precisely. It is lossless:
+``serialise_dynamic_lexicon`` reproduces the input byte-for-byte.
 """
 
 from __future__ import annotations
@@ -48,20 +56,31 @@ HEADER_LEN = len(HEADER_SIGNATURE)  # 20 bytes
 HEADER_U32BE_LEN = 4
 RECORDS_START = HEADER_LEN + HEADER_U32BE_LEN  # 24
 
+# Apple CFAbsoluteTime epoch is 2001-01-01T00:00:00Z.
+CFABSOLUTETIME_EPOCH_OFFSET = 978307200  # seconds between 1970-01-01 and 2001-01-01
+
+# prefix[1] value that marks a record whose timestamp field is present.
+DATED_FLAG_BYTE = 0xC0
+
 STATUS_COMPLETE = "complete"
 STATUS_AMBIGUOUS = "ambiguous"
 STATUS_TRUNCATED = "truncated"
 STATUS_SIGNATURE_MISMATCH = "signature_mismatch"
 STATUS_SHORT_HEADER = "short_header"
 
+# Field-meaning status tags, surfaced in private metadata.
+CONFIRMED = "confirmed"
+INFERRED = "inferred"
+UNKNOWN = "unknown"
+
 
 @dataclass(slots=True)
 class DynamicRecord:
     """One strictly parsed record.
 
-    ``prefix``, ``count_bytes``, ``zero_gap`` and ``timestamp`` are raw
-    metadata preserved verbatim for private local outputs only. None of them
-    may appear in public summaries.
+    Raw bytes (``prefix``, ``count_bytes``, ``zero_gap``, and the raw
+    timestamp) are preserved verbatim for lossless re-serialisation and
+    private local outputs. Public summaries never include them.
     """
 
     offset: int
@@ -79,25 +98,61 @@ class DynamicRecord:
     def prefix_class(self) -> str:
         return "c0" if self.prefix[0] == 0xC0 else "other"
 
+    @property
+    def dated_flag(self) -> bool:
+        """Confirmed: ``c0`` records with prefix[1]==0xC0 are "dated"."""
+        return len(self.prefix) == 4 and self.prefix[1] == DATED_FLAG_BYTE
+
+    @property
+    def flag_code(self) -> int | None:
+        """The prefix[1] byte, or None for 2-byte prefixes (meaning inferred)."""
+        return self.prefix[1] if len(self.prefix) == 4 else None
+
+    @property
+    def has_timestamp(self) -> bool:
+        return self.timestamp != 0
+
+    def timestamp_cfabsolute(self) -> float | None:
+        """Return the Unix-epoch interpretation of the field (inferred).
+
+        The raw integer is CFAbsoluteTime seconds (2001 epoch). This helper
+        converts to Unix seconds for convenience; the *meaning* (first-learned
+        vs last-used vs import time) is unverified.
+        """
+        if self.timestamp == 0:
+            return None
+        return float(self.timestamp) + CFABSOLUTETIME_EPOCH_OFFSET
+
     def to_private_dict(self) -> dict[str, Any]:
         """Private research representation. Contains raw metadata bytes."""
         return {
             "offset": self.offset,
             "prefix_hex": self.prefix.hex(),
             "prefix_base64": base64.b64encode(self.prefix).decode("ascii"),
+            "prefix_flag_code": self.flag_code,
+            "prefix_dated_flag": self.dated_flag,
             "count_bytes_hex": self.count_bytes.hex(),
             "count_value": self.count_value,
-            "count_notes": (
-                "1-2 byte little-endian value with zero padding; numeric "
-                "interpretation unverified (frequency hypothesis)"
-            ),
+            "count_notes": {
+                "encoding": CONFIRMED,
+                "meaning": INFERRED,
+                "detail": (
+                    "1-2 byte variable-length LE integer; high bit of byte0 "
+                    "adds a byte; value=(b0&0x7F)|(b1<<7). Meaning inferred: "
+                    "cumulative usage frequency."
+                ),
+            },
             "zero_gap_hex": self.zero_gap.hex(),
-            "zero_gap_notes": "always zero in validated samples; meaning unknown",
-            "timestamp": self.timestamp,
-            "timestamp_notes": (
-                "big-endian uint32; 0 = absent; nonzero values look like "
-                "Unix seconds (epoch unverified)"
-            ),
+            "zero_gap_notes": {"status": CONFIRMED, "meaning": UNKNOWN},
+            "timestamp_raw_u32be": self.timestamp,
+            "timestamp_unix_seconds": self.timestamp_cfabsolute(),
+            "timestamp_notes": {
+                "epoch": INFERRED,
+                "detail": (
+                    "CFAbsoluteTime (2001-01-01 epoch) u32; 0 = absent. "
+                    "Presence is gated by prefix[1]==0xC0 (confirmed)."
+                ),
+            },
             "word": self.word,
             "terminator_offset": self.terminator_offset,
             "next_offset": self.next_offset,
@@ -125,6 +180,7 @@ class DynamicLexiconResult:
     records: list[DynamicRecord] = field(default_factory=list)
     issues: list[ParseIssue] = field(default_factory=list)
     prefix_classes: dict[str, int] = field(default_factory=dict)
+    flag_codes: dict[str, int] = field(default_factory=dict)
     consumed_bytes: int = RECORDS_START
     trailing_bytes: int = 0
     word_order_monotonic: bool | None = None
@@ -157,6 +213,8 @@ class DynamicLexiconResult:
         timestamps = [record.timestamp for record in self.records]
         nonzero_timestamps = [ts for ts in timestamps if ts]
         counts = [record.count_value for record in self.records]
+        dated = sum(1 for r in self.records if r.dated_flag)
+        dated_with_ts = sum(1 for r in self.records if r.dated_flag and r.has_timestamp)
         return {
             "size": self.size,
             "status": self.status,
@@ -169,6 +227,7 @@ class DynamicLexiconResult:
             "consumed_bytes": self.consumed_bytes,
             "trailing_bytes": self.trailing_bytes,
             "prefix_classes": dict(self.prefix_classes),
+            "flag_codes": dict(self.flag_codes),
             "issues": [issue.to_dict() for issue in self.issues],
             "word_order_monotonic": self.word_order_monotonic,
             "word_stats": {
@@ -184,23 +243,40 @@ class DynamicLexiconResult:
                 "min": min(counts) if counts else None,
                 "max": max(counts) if counts else None,
                 "two_byte_count_records": sum(1 for r in self.records if len(r.count_bytes) == 2),
+                "encoding": CONFIRMED,
+                "meaning": INFERRED,
             },
             "timestamp_stats": {
                 "present": len(nonzero_timestamps),
                 "absent": len(timestamps) - len(nonzero_timestamps),
-                "min": min(nonzero_timestamps) if nonzero_timestamps else None,
-                "max": max(nonzero_timestamps) if nonzero_timestamps else None,
+                "min_u32be": min(nonzero_timestamps) if nonzero_timestamps else None,
+                "max_u32be": max(nonzero_timestamps) if nonzero_timestamps else None,
+                "dated_flag_records": dated,
+                "dated_flag_with_timestamp": dated_with_ts,
+                "epoch": INFERRED,
             },
         }
 
 
-def _decode_count(count_bytes: bytes) -> int:
-    """Decode the 1-2 byte count as a little-endian value with zero padding.
+def decode_count(count_bytes: bytes) -> int:
+    """Decode the variable-length count (encoding confirmed).
 
-    The exact numeric semantics are unverified; this reading is documented as
-    a hypothesis only.
+    1 byte when the first byte's high bit is clear; otherwise 2 bytes with
+    value = ``(b0 & 0x7F) | (b1 << 7)``. The high bit of byte 0 is the length
+    marker, not part of the value.
     """
-    return struct.unpack("<I", count_bytes + b"\x00" * (4 - len(count_bytes)))[0]
+    if not count_bytes:
+        raise ValueError("empty count bytes")
+    if len(count_bytes) == 1:
+        return count_bytes[0]
+    if len(count_bytes) != 2:
+        raise ValueError(f"count must be 1 or 2 bytes, got {len(count_bytes)}")
+    return (count_bytes[0] & 0x7F) | (count_bytes[1] << 7)
+
+
+def count_length(first_byte: int) -> int:
+    """Return 1 or 2 for the count's byte length given its first byte."""
+    return 2 if first_byte & 0x80 else 1
 
 
 def parse_dynamic_lexicon(data: bytes) -> DynamicLexiconResult:
@@ -224,8 +300,8 @@ def parse_dynamic_lexicon(data: bytes) -> DynamicLexiconResult:
 
     result.header_u32be = struct.unpack_from(">I", data, HEADER_LEN)[0]
     result.header_interpretation = (
-        "matches the record count in all local samples; still used as a "
-        "consistency check rather than trusted"
+        "entry count; matches parsed records in all local samples (checked, "
+        "not trusted to bound the parse)"
     )
     result.status = STATUS_COMPLETE  # replaced on the first failure below
 
@@ -239,8 +315,6 @@ def parse_dynamic_lexicon(data: bytes) -> DynamicLexiconResult:
             break
 
         first_byte = data[pos]
-        # Every validated record starts with a byte in 0x80..0xC0; anything
-        # else is a boundary error, never silently skipped.
         if first_byte < 0x80 or first_byte > 0xC0:
             result.issues.append(
                 ParseIssue(
@@ -263,8 +337,7 @@ def parse_dynamic_lexicon(data: bytes) -> DynamicLexiconResult:
 
         prefix = data[pos : pos + prefix_len]
         count_pos = pos + prefix_len
-        count_first = data[count_pos]
-        count_len = 2 if count_first & 0x80 else 1
+        count_len = count_length(data[count_pos])
         if len(data) - count_pos < count_len + 7 + 1:
             result.issues.append(
                 ParseIssue(
@@ -317,7 +390,7 @@ def parse_dynamic_lexicon(data: bytes) -> DynamicLexiconResult:
             offset=pos,
             prefix=prefix,
             count_bytes=count_bytes,
-            count_value=_decode_count(count_bytes),
+            count_value=decode_count(count_bytes),
             zero_gap=zero_gap,
             timestamp=timestamp,
             word=word,
@@ -329,6 +402,9 @@ def parse_dynamic_lexicon(data: bytes) -> DynamicLexiconResult:
         result.prefix_classes[record.prefix_class] = (
             result.prefix_classes.get(record.prefix_class, 0) + 1
         )
+        if record.flag_code is not None:
+            key = f"0x{record.flag_code:02x}"
+            result.flag_codes[key] = result.flag_codes.get(key, 0) + 1
         pos = next_offset
 
     if pos > len(data):
@@ -357,12 +433,32 @@ def parse_dynamic_lexicon(data: bytes) -> DynamicLexiconResult:
     return result
 
 
-def _check_word_order(result: DynamicLexiconResult) -> bool | None:
-    """Report whether words appear in non-decreasing byte order.
+def serialise_dynamic_lexicon(
+    result: DynamicLexiconResult, header_u32be: int | None = None
+) -> bytes:
+    """Re-serialise a parsed result to bytes, preserving raw metadata verbatim.
 
-    Observation only: validated samples are not globally sorted, so the flag
-    never changes the parse status.
+    Uses the stored raw field bytes so the output is byte-for-byte identical to
+    the original input for a complete parse.
     """
+    header = result.header_u32be if header_u32be is None else header_u32be
+    if header is None:
+        raise ValueError("cannot serialise without a header value")
+    buf = bytearray()
+    buf += HEADER_SIGNATURE
+    buf += struct.pack(">I", header)
+    for record in result.records:
+        buf += record.prefix
+        buf += record.count_bytes
+        buf += record.zero_gap
+        buf += struct.pack(">I", record.timestamp)
+        buf += record.word_bytes
+        buf += b"\x00"
+    return bytes(buf)
+
+
+def _check_word_order(result: DynamicLexiconResult) -> bool | None:
+    """Report whether words appear in non-decreasing byte order (observation)."""
     words = [record.word for record in result.records]
     if not words:
         return None

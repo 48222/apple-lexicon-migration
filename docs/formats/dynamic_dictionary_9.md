@@ -1,22 +1,29 @@
 # DynamicDictionary-9 — evidence status
 
-Status: LAYOUT VALIDATED against 11 local samples; field semantics largely
-UNVERIFIED. Nothing here is a proven specification.
+Status: LAYOUT and several field **encodings** CONFIRMED against 11 local
+samples; some field **meanings** remain inferred/unverified. This document is
+kept in sync with `src/apple_keyboard_migration/parsers/dynamic_lexicon.py`;
+the authoritative field-by-field investigation is
+[metadata_semantics.md](metadata_semantics.md).
 
 ## Validated record layout
 
 | Bytes | Interpretation | Status |
 |---|---|---|
-| 0–19 | ASCII `DynamicDictionary-9` + NUL (20 bytes) | Confirmed in all local samples |
-| 20–23 | Big-endian uint32 | **Entry count (validated)**: equals the number of records parsed for all 11 local samples (6, 7, 1, 2, 7, 2, 2, 34, 6, 6, **7222**). The parser still treats it as a consistency check, never as a boundary source |
-| record prefix | If first byte == `0xC0`: 4 bytes `[c0][b1][b2][b3]`. Otherwise: 2 bytes `[b0][b1]` (observed b0 range `0x83..0xBF`) | Boundary rule validated (full consumption of every sample). Prefix field semantics **unknown** |
-| count | 1 byte, or 2 bytes when the first byte has its high bit set (`>= 0x80`) | Boundary rule validated. Numeric interpretation **unverified**: could be LE-u16 padded (e.g. `80 e0` → 0xE080) or a 7-bit-continuation varint (→ 0x7000). Frequency/counter hypothesis only |
-| 3 bytes | Always zero in every validated record | Confirmed as zeros; meaning **unknown** (possibly high bytes of a wider count) |
-| 4 bytes | Big-endian uint32; 0 = absent | Non-zero values decode as Unix-like seconds within a narrow window (local samples: 2011-07-31 to 2011-08-10). Epoch **unverified**. `b1 == 0xC0` in c0-prefixed records correlates with presence (1395/1401) |
+| 0–19 | ASCII `DynamicDictionary-9` + NUL (20 bytes) | Confirmed |
+| 20–23 | Big-endian uint32 | **Entry count (confirmed)**: equals the number of records parsed for all 11 local samples (6, 7, 1, 2, 7, 2, 2, 34, 6, 6, **7222**). Still a consistency check, never a boundary source |
+| record prefix | If first byte == `0xC0`: 4 bytes `[c0][flag][b2][b3]`. Otherwise: 2 bytes `[b0][b1]` (b0 range `0x83..0xBF`) | Boundary rule confirmed |
+| prefix flag (`prefix[1]`, c0 only) | `0xC0` = dated record (timestamp present); `0x00–0x09` = small flag/level codes | Presence gate **confirmed**; per-value meaning **inferred** |
+| count | Variable-length LE integer: 1 byte, or 2 bytes when byte0's high bit is set; value = `(b0 & 0x7F) | (b1 << 7)` | Encoding **confirmed**; meaning **inferred** (cumulative frequency) |
+| 3 bytes | Always zero in every validated record | Confirmed zero; meaning **unknown** |
+| 4 bytes | Big-endian uint32 timestamp; 0 = absent; **CFAbsoluteTime** (2001-01-01 epoch) | Epoch **inferred** (meta.dat epoch confirmed); presence gated by `prefix[1]==0xC0` (**confirmed**) |
 | word | Exact UTF-8 bytes + NUL terminator | Confirmed; strict UTF-8 validated per record |
-| word order | — | **Not globally sorted** in validated samples. The earlier "lexicographic initial segment" observation does not generalise; the parser reports monotonicity as an observation only |
+| word order | — | **Not globally sorted**; monotonicity is an observation only |
 
 Record = `prefix + count + 3 zero bytes + u32BE timestamp + word + NUL`.
+
+The parser is **lossless**: `serialise_dynamic_lexicon(result)` reproduces the
+input byte-for-byte for every one of the 11 real lexicons (verified).
 
 ## Sample validation matrix
 
@@ -57,13 +64,22 @@ metadata, lexicographic order) was **contradicted** by local evidence:
 
 No words, hex dumps or personal paths from these samples are published.
 
+## Resolved since the initial notes
+
+* **Count encoding (confirmed):** variable-length LE integer,
+  `value = (b0 & 0x7F) | (b1 << 7)` when byte0's high bit is set. (Previously
+  listed as "could be LE-u16 padded or a varint".)
+* **Timestamp presence gate (confirmed):** `prefix[1] == 0xC0` on c0 records.
+* **`meta.dat` epoch (confirmed):** CFAbsoluteTime (2001-01-01); the lexicon
+  u32 timestamp is read under the same epoch as an inferred interpretation.
+
 ## Unresolved / next experiments
 
-* Semantics of the prefix bytes (`b0..b3` / `b0 b1`).
-* Numeric semantics of the 1–2 byte count and of the timestamp epoch.
-* Meaning of the three zero bytes.
-* Controlled before/after experiments (type invented marker words, re-snapshot,
-  diff) to confirm which field is a usage counter and whether the timestamp
-  field updates — see the experiment protocol in FORMAT_RESEARCH.md.
-* `dynamic.dat`, `meta.dat`, `tags.dat`, `dynamic-counts.dat` remain
-  unsupported research targets.
+* Per-value meaning of `prefix[1]` in `0x00–0x09`; meaning of `prefix[2..3]`.
+* Whether the lexicon timestamp is "first learned", "last used" or "import
+  time"; whether the count meaning is typed-vs-accepted and whether it decays.
+* Whether a word learned *today* receives a current timestamp or stays
+  timestamp-less (needs controlled typing; not done — synthetic typing avoided).
+* `dynamic.dat`, `tags.dat` remain unsupported research targets (`meta.dat` and
+  `dynamic-counts.dat` are now parsed).
+

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from apple_keyboard_migration import fixtures
 from apple_keyboard_migration.parsers.dynamic_lexicon import (
     HEADER_SIGNATURE,
@@ -226,6 +228,105 @@ def test_private_record_preserves_unknown_metadata_verbatim() -> None:
     assert bytes.fromhex(private["prefix_hex"]) == fixtures.default_prefix(0, "zavonex")
     assert bytes.fromhex(private["count_bytes_hex"]) == fixtures.encode_count(300)
     assert bytes.fromhex(private["zero_gap_hex"]) == b"\x00\x00\x00"
-    assert private["timestamp"] == 1_300_000_000
-    assert private["count_notes"]
-    assert private["timestamp_notes"]
+    assert private["timestamp_raw_u32be"] == 1_300_000_000
+    assert private["count_notes"]["encoding"] == "confirmed"
+    assert private["count_notes"]["meaning"] == "inferred"
+    assert private["timestamp_notes"]["epoch"] == "inferred"
+
+
+def test_decode_count_variable_length_encoding() -> None:
+    from apple_keyboard_migration.parsers.dynamic_lexicon import (
+        count_length,
+        decode_count,
+    )
+
+    assert decode_count(b"\x01") == 1
+    assert decode_count(b"\x7e") == 126
+    # 2-byte form: high bit of byte0 is the length marker.
+    assert count_length(0x7F) == 1
+    assert count_length(0x80) == 2
+    assert decode_count(b"\x80\x01") == 128  # (0x00) | (0x01<<7)
+    assert decode_count(b"\xac\x02") == 300  # 0x2C | (0x02<<7)
+    # A value only reachable with the marker model, not LE-u16-padded.
+    assert decode_count(b"\x80\xe0") == 0x7000
+    assert decode_count(b"\xff\xff") == 0x7FFF
+
+
+def test_count_rejects_bad_width() -> None:
+    from apple_keyboard_migration.parsers.dynamic_lexicon import decode_count
+
+    with pytest.raises(ValueError):
+        decode_count(b"")
+    with pytest.raises(ValueError):
+        decode_count(b"\x80\x01\x00")
+
+
+def test_dated_flag_gates_timestamp_presence() -> None:
+    # A dated record: c0 prefix with prefix[1]==0xC0 and a set timestamp.
+    dated = fixtures.build_record(
+        "zavonex",
+        index=0,
+        prefix=fixtures.PREFIX_C0_TS + b"\x05",
+        count=3,
+        timestamp=1_300_000_000,
+    )
+    plain = fixtures.build_record(
+        "morlavik",
+        index=1,
+        prefix=fixtures.PREFIX_C0_NOTS + b"\x05",
+        count=3,
+        timestamp=0,
+    )
+    data = fixtures.build_dynamic_lexicon(
+        ["zavonex", "morlavik"],
+        record_factory=lambda w, i: dated if w == "zavonex" else plain,
+    )
+    result = parse_dynamic_lexicon(data)
+    assert result.complete
+    rec_by_word = {r.word: r for r in result.records}
+    assert rec_by_word["zavonex"].dated_flag is True
+    assert rec_by_word["zavonex"].has_timestamp is True
+    assert rec_by_word["morlavik"].dated_flag is False
+    assert rec_by_word["morlavik"].has_timestamp is False
+    summary = result.to_summary_dict()
+    assert summary["timestamp_stats"]["dated_flag_records"] == 1
+    assert summary["timestamp_stats"]["dated_flag_with_timestamp"] == 1
+
+
+def test_timestamp_cfabsolute_conversion() -> None:
+    from apple_keyboard_migration.parsers.dynamic_lexicon import (
+        CFABSOLUTETIME_EPOCH_OFFSET,
+    )
+
+    assert CFABSOLUTETIME_EPOCH_OFFSET == 978307200
+    rec = fixtures.build_record(
+        "zavonex",
+        index=0,
+        prefix=fixtures.PREFIX_C0_TS + b"\x00",
+        count=3,
+        timestamp=800_000_000,
+    )
+    data = fixtures.build_dynamic_lexicon(["zavonex"], record_factory=lambda w, i: rec)
+    result = parse_dynamic_lexicon(data)
+    record = result.records[0]
+    assert record.timestamp_cfabsolute() == 800_000_000 + 978307200
+
+
+def test_serialise_is_byte_for_byte_lossless() -> None:
+    from apple_keyboard_migration.parsers.dynamic_lexicon import (
+        serialise_dynamic_lexicon,
+    )
+
+    data = fixtures.build_dynamic_lexicon(INVENTED_WORDS)
+    result = parse_dynamic_lexicon(data)
+    assert result.complete
+    assert serialise_dynamic_lexicon(result) == data
+
+
+def test_summary_states_confirmed_vs_inferred() -> None:
+    data = fixtures.build_dynamic_lexicon(INVENTED_WORDS)
+    summary = parse_dynamic_lexicon(data).to_summary_dict()
+    assert summary["count_stats"]["encoding"] == "confirmed"
+    assert summary["count_stats"]["meaning"] == "inferred"
+    assert summary["timestamp_stats"]["epoch"] == "inferred"
+    assert "flag_codes" in summary
