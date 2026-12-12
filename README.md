@@ -1,23 +1,96 @@
 # Apple Keyboard Migration
 
-**Research-stage project — implementation pending.**
+**Research-stage project — not yet released, not yet published.**
 
-A proposed offline, open-source utility for recovering personalised Apple keyboard vocabulary and text replacements and exporting them to portable formats, starting with Gboard on Android.
+An offline, local-first utility for recovering personalised Apple keyboard
+vocabulary and text replacements and exporting them to portable formats,
+starting with Gboard on Android.
 
-The project investigates learned dictionaries and language model artefacts on macOS and, where lawfully accessible, iOS. It is not a tool for the macOS Dictionary application's built-in word-definition dictionaries. It does not claim to migrate Apple's prediction engine or all of a user's iPhone typing history.
+## What works today
 
-## Goals
-- No jailbreak or full phone backup required for the initial macOS workflow.
-- Discover all available language models and supported sources, with explicit optional iOS inputs.
-- Decode binary formats with documented evidence rather than blindly carving strings.
-- Preserve multilingual, transliterated and technical vocabulary.
-- Review and selectively export local data to Gboard, JSONL, CSV and plain text.
-- Keep private keyboard history on the user's device.
+| Area | Status |
+|---|---|
+| `discover` (all macOS sources, every language) | Read-only, structural output only |
+| `inspect` (DynamicDictionary-9, TextReplacements, LocalDictionary, dynamic-counts, iCloud CDT, baseline ZIP) | Strict parsers, structural summaries |
+| `extract` (private review JSONL/CSV/text) | Validated extraction, provenance preserved |
+| `export` (Gboard v2) | **Format reference-verified** byte-for-byte against a native Gboard v2 export |
+| `validate` (Gboard archive, optional reference) | Structural + round-trip + reference comparison |
+| `experiment` (guided controlled-typing reverse engineering) | Needs physical interaction; see docs |
+| `research diff` / `research binary` | Structural diagnostics |
 
-## Start here
+## Capabilities (verified)
+
+- Read-only discovery of every `~/Library/LanguageModeling/*-dynamic.lm`
+  directory, `TextReplacements.db`, `Spelling/LocalDictionary`,
+  `Spelling/dynamic-counts.dat`, and the iCloud TextInput `Dictionaries` tree.
+- A strict **DynamicDictionary-9** parser. The record layout is validated
+  against 11 local lexicons: every file parses completely, every byte
+  consumed, and the header count matches the record count (e.g. `en` 7222).
+- Provenance-preserving normalised records; JSONL is canonical, CSV is
+  formula-injection safe.
+- **Gboard v2** export reproduces the native format exactly:
+  two `# Gboard Dictionary …` header lines, then
+  `shortcut\tword\tlanguage_tag\tpos_tag` rows (UTF-8, LF, no BOM).
+- iCloud `.cdt` change records are parsed as synchronised user-dictionary
+  (`UserDictionaryEntry`) entries; sync receipts are correctly reported as
+  unsupported rather than extracted.
+
+## Explicit limitations
+
+- **Gboard v1** is not produced by the captured device and remains
+  unverified; v2 is the supported export.
+- **On-device import of large archives** is not yet verified end to end.
+- **Field semantics** of DynamicDictionary-9 (count encoding, timestamp epoch,
+  prefix bytes) are hypotheses; the layout is validated but meaning is not.
+- `dynamic.dat`, `meta.dat`, `tags.dat`, the AppleSpell container, and the
+  `model`/`gcmodel` semantics inside `baseline.zip` are **not** parsed and are
+  not counted as extracted.
+- The tool does not migrate Apple's prediction engine, n-grams or model
+  weights, and does not recover a full iPhone typing history.
+
+See the [coverage matrix](docs/formats/coverage_matrix.md) for per-artefact
+detail and the [research log](docs/RESEARCH_LOG.md) for confirmed vs.
+hypothesis findings.
+
+## Install
+
+```bash
+python3.11 -m venv .venv
+.venv/bin/pip install -e ".[dev]"
+.venv/bin/akm --help
+```
+
+Runtime uses only the Python standard library. Python 3.11+.
+
+## Quick start
+
+```bash
+akm discover --source macos            # aggregate counts, no words
+akm inspect  --source macos --json     # strict parse summaries
+akm snapshot --source macos            # private consistent copies
+akm extract  --source macos            # private JSONL/CSV under ~/KeyboardMigration-private
+akm export   --input ~/KeyboardMigration-private/review/entries.jsonl \
+             --gboard-version 2 --locale all \
+             --output  ~/KeyboardMigration-private/ApplePersonalDictionary.zip
+akm validate --file ~/KeyboardMigration-private/ApplePersonalDictionary.zip \
+             --reference ~/KeyboardMigration-private/<native-export>.zip
+```
+
+Private data never enters the repository; every word-bearing output is written
+to an operator-chosen private directory (owner-only permissions).
+
+## Docs
+
 - [Project plan](docs/PROJECT_PLAN.md)
-- [Initial binary-format findings and research protocol](docs/FORMAT_RESEARCH.md)
+- [DynamicDictionary-9 layout (validated)](docs/formats/dynamic_dictionary_9.md)
+- [Gboard PersonalDictionary v2 format](docs/formats/gboard_personal_dictionary.md)
+- [iCloud dictionaries investigation](docs/formats/icloud_dictionaries.md)
+- [Artefact coverage matrix](docs/formats/coverage_matrix.md)
+- [Controlled typing experiments](docs/experiments/controlled_typing.md)
+- [Research log](docs/RESEARCH_LOG.md)
 - [Privacy and publication rules](docs/PRIVACY.md)
 - [Coding agent instructions](AGENTS.md)
 
-All CLI examples in the plan describe the target interface, not currently working commands. No parser, release or public GitHub repository has been created by this planning bundle. Suggested licence: MIT, subject to maintainer approval. Apple and Gboard are trademarks of their respective owners; this project is independent.
+The project is independent. Apple and Gboard are trademarks of their
+respective owners. Licence to be chosen by the operator before publication
+(suggested: MIT).
