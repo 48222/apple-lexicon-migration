@@ -1,5 +1,11 @@
 # Initial reverse-engineering notes
 
+> **Update 2026-12-11:** the DynamicDictionary-9 record-layout hypotheses
+> below were contradicted by local validation and replaced by the validated
+> layout in [formats/dynamic_dictionary_9.md](formats/dynamic_dictionary_9.md).
+> The experiment protocol in this document remains the required procedure for
+> confirming field semantics.
+
 Status: preliminary observations from one local Mac sample; no full source binary supplied to the planning agent. All real word content and raw record dumps have been omitted from this public-ready draft. The observations below are not a general format specification.
 
 ## DynamicDictionary-9
