@@ -16,7 +16,7 @@ the authoritative field-by-field investigation is
 | prefix flag (`prefix[1]`, c0 only) | `0xC0` = dated record (timestamp present); `0x00–0x09` = small flag/level codes | Presence gate **confirmed**; per-value meaning **inferred** |
 | count | Variable-length LE integer: 1 byte, or 2 bytes when byte0's high bit is set; value = `(b0 & 0x7F) | (b1 << 7)` | Encoding **confirmed**; meaning **inferred** (cumulative frequency) |
 | 3 bytes | Always zero in every validated record | Confirmed zero; meaning **unknown** |
-| 4 bytes | Big-endian uint32 timestamp; 0 = absent; **CFAbsoluteTime** (2001-01-01 epoch) | Epoch **inferred** (meta.dat epoch confirmed); presence gated by `prefix[1]==0xC0` (**confirmed**) |
+| 4 bytes | Big-endian uint32 timestamp; 0 = absent; read as **Unix seconds** (1970 epoch) → ~2011 for local samples | Parsing + presence **confirmed**; epoch **inferred** (CFAbsoluteTime would give ~2042, rejected). Gated by `prefix[1]==0xC0` (**confirmed**) |
 | word | Exact UTF-8 bytes + NUL terminator | Confirmed; strict UTF-8 validated per record |
 | word order | — | **Not globally sorted**; monotonicity is an observation only |
 
@@ -70,8 +70,13 @@ No words, hex dumps or personal paths from these samples are published.
   `value = (b0 & 0x7F) | (b1 << 7)` when byte0's high bit is set. (Previously
   listed as "could be LE-u16 padded or a varint".)
 * **Timestamp presence gate (confirmed):** `prefix[1] == 0xC0` on c0 records.
-* **`meta.dat` epoch (confirmed):** CFAbsoluteTime (2001-01-01); the lexicon
-  u32 timestamp is read under the same epoch as an inferred interpretation.
+* **`meta.dat` epoch (confirmed):** CFAbsoluteTime (2001-01-01).
+* **Lexicon u32 epoch (inferred):** plain **Unix** seconds (1970 epoch),
+  producing 2011 for local samples. This is a *different* field from
+  `meta.dat`; it is NOT interpreted as CFAbsoluteTime (which would yield 2042).
+  The parser exposes `timestamp_unix()` as the primary reading, preserves the
+  raw value, and keeps `timestamp_as_cfabsolute()` only to document the
+  rejected alternative.
 
 ## Unresolved / next experiments
 

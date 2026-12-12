@@ -26,13 +26,20 @@ count                         1 or 2 bytes, variable-length little-endian:
                                                                              cumulative frequency)
 3 bytes                       always zero                              (confirmed;
                                                                          meaning unknown)
-4 bytes                       big-endian uint32 "dated" timestamp,
-                              0 = absent, decoded as CFAbsoluteTime
-                                                                            (epoch confirmed for
-                                                                             meta.dat; applied here
-                                                                             as inferred)
+4 bytes                       big-endian uint32 "dated" timestamp; 0 = absent.
+                              Read as UNIX seconds (1970 epoch) — local samples
+                              -> 2011-07-31..2011-08-10. Reading it as
+                              CFAbsoluteTime would give ~2042 and is REJECTED.
+                              (meta.dat, separately, IS CFAbsoluteTime.)
+                                                                            (parsing confirmed;
+                                                                             epoch inferred; meaning
+                                                                             unverified)
 word bytes .. NUL             exact UTF-8 word + NUL                    (confirmed)
 ============================  =================================================
+
+Epoch distinction (important): ``meta.dat`` stores ``CFAbsoluteTime`` doubles
+(2001 epoch). The lexicon u32 is a **different** field and is most plausibly
+plain Unix seconds; do not add the 2001 offset to it.
 
 Timestamp-presence flag (confirmed): for ``c0``-prefixed records, byte 1 of the
 prefix (``prefix[1]``) gates whether the timestamp field is non-zero. Values
@@ -112,16 +119,28 @@ class DynamicRecord:
     def has_timestamp(self) -> bool:
         return self.timestamp != 0
 
-    def timestamp_cfabsolute(self) -> float | None:
-        """Return the Unix-epoch interpretation of the field (inferred).
+    def timestamp_unix(self) -> int | None:
+        """Raw timestamp read as Unix seconds since 1970 (inferred).
 
-        The raw integer is CFAbsoluteTime seconds (2001 epoch). This helper
-        converts to Unix seconds for convenience; the *meaning* (first-learned
-        vs last-used vs import time) is unverified.
+        The established interpretation: the raw u32 value *is* Unix-epoch
+        seconds (local samples → 2011-07-31..2011-08-10). The *meaning*
+        (first-learned vs last-used vs import time) is unverified.
         """
         if self.timestamp == 0:
             return None
-        return float(self.timestamp) + CFABSOLUTETIME_EPOCH_OFFSET
+        return self.timestamp
+
+    def timestamp_as_cfabsolute(self) -> int | None:
+        """Alternative: raw value read as CFAbsoluteTime (2001 epoch).
+
+        Kept only to make the distinction explicit and for research. This is
+        the **contradicted** reading for lexicon records: it yields 2042 for
+        the local samples, which is implausible. It is NOT the source of
+        ``timestamp_unix``. (CFAbsoluteTime *is* correct for ``meta.dat``.)
+        """
+        if self.timestamp == 0:
+            return None
+        return self.timestamp + CFABSOLUTETIME_EPOCH_OFFSET
 
     def to_private_dict(self) -> dict[str, Any]:
         """Private research representation. Contains raw metadata bytes."""
@@ -145,12 +164,21 @@ class DynamicRecord:
             "zero_gap_hex": self.zero_gap.hex(),
             "zero_gap_notes": {"status": CONFIRMED, "meaning": UNKNOWN},
             "timestamp_raw_u32be": self.timestamp,
-            "timestamp_unix_seconds": self.timestamp_cfabsolute(),
+            "timestamp_unix_seconds": self.timestamp_unix(),
+            "timestamp_as_cfabsolute_seconds": self.timestamp_as_cfabsolute(),
             "timestamp_notes": {
                 "epoch": INFERRED,
+                "epoch_applied": "unix (seconds since 1970)",
+                "contradicted_alternative": (
+                    "CFAbsoluteTime (2001-01-01) would give ~2042 for local "
+                    "samples; rejected. (meta.dat, by contrast, IS "
+                    "CFAbsoluteTime.)"
+                ),
+                "presence": CONFIRMED,
                 "detail": (
-                    "CFAbsoluteTime (2001-01-01 epoch) u32; 0 = absent. "
-                    "Presence is gated by prefix[1]==0xC0 (confirmed)."
+                    "Raw big-endian u32; 0 = absent; presence gated by "
+                    "prefix[1]==0xC0 (confirmed). Interpreted as Unix seconds "
+                    "(inferred); meaning (learned/last-used/import) unverified."
                 ),
             },
             "word": self.word,
@@ -253,7 +281,10 @@ class DynamicLexiconResult:
                 "max_u32be": max(nonzero_timestamps) if nonzero_timestamps else None,
                 "dated_flag_records": dated,
                 "dated_flag_with_timestamp": dated_with_ts,
+                "presence": CONFIRMED,
                 "epoch": INFERRED,
+                "epoch_applied": "unix",
+                "predicted_year_range": _year_range(nonzero_timestamps),
             },
         }
 
@@ -455,6 +486,20 @@ def serialise_dynamic_lexicon(
         buf += record.word_bytes
         buf += b"\x00"
     return bytes(buf)
+
+
+def _year_range(nonzero_timestamps: list[int]) -> str | None:
+    """Calendar-year range of raw u32 timestamps read as Unix seconds.
+
+    Present only for context; the epoch itself is inferred.
+    """
+    if not nonzero_timestamps:
+        return None
+    import datetime as _dt
+
+    lo = _dt.datetime.fromtimestamp(min(nonzero_timestamps), _dt.UTC)
+    hi = _dt.datetime.fromtimestamp(max(nonzero_timestamps), _dt.UTC)
+    return f"{lo.date()}..{hi.date()}"
 
 
 def _check_word_order(result: DynamicLexiconResult) -> bool | None:

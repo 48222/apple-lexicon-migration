@@ -293,7 +293,7 @@ def test_dated_flag_gates_timestamp_presence() -> None:
     assert summary["timestamp_stats"]["dated_flag_with_timestamp"] == 1
 
 
-def test_timestamp_cfabsolute_conversion() -> None:
+def test_timestamp_epoch_is_unix_not_cfabsolute() -> None:
     from apple_keyboard_migration.parsers.dynamic_lexicon import (
         CFABSOLUTETIME_EPOCH_OFFSET,
     )
@@ -304,12 +304,40 @@ def test_timestamp_cfabsolute_conversion() -> None:
         index=0,
         prefix=fixtures.PREFIX_C0_TS + b"\x00",
         count=3,
-        timestamp=800_000_000,
+        timestamp=1_312_089_280,  # ~2011-07-31 as Unix seconds
     )
     data = fixtures.build_dynamic_lexicon(["zavonex"], record_factory=lambda w, i: rec)
     result = parse_dynamic_lexicon(data)
     record = result.records[0]
-    assert record.timestamp_cfabsolute() == 800_000_000 + 978307200
+
+    # Primary interpretation: raw value IS Unix seconds (not shifted).
+    assert record.timestamp_unix() == 1_312_089_280
+    # The rejected CFAbsoluteTime reading is still exposed for research, and
+    # demonstrably yields the implausible ~2042 value.
+    assert record.timestamp_as_cfabsolute() == 1_312_089_280 + 978307200
+
+    private = record.to_private_dict()
+    assert private["timestamp_raw_u32be"] == 1_312_089_280
+    assert private["timestamp_unix_seconds"] == 1_312_089_280
+    assert private["timestamp_notes"]["epoch"] == "inferred"
+    assert private["timestamp_notes"]["epoch_applied"].startswith("unix")
+
+
+def test_summary_reports_unix_year_range_not_2042() -> None:
+    rec = fixtures.build_record(
+        "zavonex",
+        index=0,
+        prefix=fixtures.PREFIX_C0_TS + b"\x00",
+        count=3,
+        timestamp=1_312_089_280,
+    )
+    data = fixtures.build_dynamic_lexicon(["zavonex"], record_factory=lambda w, i: rec)
+    summary = parse_dynamic_lexicon(data).to_summary_dict()
+    ts = summary["timestamp_stats"]
+    assert ts["epoch"] == "inferred"
+    assert ts["epoch_applied"] == "unix"
+    assert ts["predicted_year_range"].startswith("2011-")
+    assert not ts["predicted_year_range"].startswith("2042-")
 
 
 def test_serialise_is_byte_for_byte_lossless() -> None:
