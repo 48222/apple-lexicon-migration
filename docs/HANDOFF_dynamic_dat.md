@@ -1,50 +1,62 @@
 # Handoff — dynamic.dat reverse engineering (in progress)
 
-**Date saved:** 2026-12-13 · **Repo:** `~/PycharmProjects/apple-lexicon-migration`
-**Last committed:** `ac5437c` (lexicon timestamp epoch fix). **Two untracked files** are the current work (see below). 96 tests pass, ruff clean.
+**Saved:** 2026-12-13 · **Repo:** `~/PycharmProjects/apple-lexicon-migration`
+**Committed & pushed:** `0156b8c` (branch `main` in sync with `origin/main` → github.com:48222/apple-lexicon-migration).
+Working tree clean. Gates: **96 tests pass, ruff check + format clean.**
 
 ---
 
-## Resume with this
+## Copy-paste prompt for next session
 
-You were investigating **`dynamic.dat`** (the 1.4 MB English language model + small per-locale ones). The task was **only** this format — no Gboard, no other formats.
+> Carry out the dynamic.dat software update. Read `docs/HANDOFF_dynamic_dat.md`
+> and `docs/formats/dynamic_dat.md` first. The header-only parser at
+> `src/apple_keyboard_migration/parsers/dynamic_dat.py` already works on the
+> real models. Next: add `tests/test_dynamic_dat.py`, wire `dynamic.dat` into
+> the CLI `inspect` path and classify it as a research target in
+> `discovery.py`/`extraction.py`, run pytest + ruff, and commit locally.
+> Do NOT attempt a body parser until the grammar is verified against real data;
+> keep confirmed / inferred / unknown clearly separated.
 
-### What is DONE (confirmed, in the untracked files)
+---
 
-- `src/apple_keyboard_migration/parsers/dynamic_dat.py` — **header-only parser**, working on all 12 models (`parse_dynamic_dat_file`). Verified: bg/da/fi/sv → `empty_model`; others → `header_parsed` with counts is3 nb/ru/pl4 ro8 es9 fr12 nl/de10 it40 **en5223**.
-- `docs/formats/dynamic_dat.md` — evidence write-up.
+## What is DONE (committed)
 
-**Confirmed 24-byte header (LE):**
+- `src/apple_keyboard_migration/parsers/dynamic_dat.py` — **header-only parser**
+  (`parse_dynamic_dat`, `parse_dynamic_dat_file`). Verified on all 12 models:
+  bg/da/fi/sv → `empty_model`; is3 nb/ru/pl4 ro8 es9 fr12 nl/de10 it40 en5223.
+- `docs/formats/dynamic_dat.md` — evidence table (confirmed / inferred / unknown).
+
+**Confirmed 24-byte header (little-endian):**
 | off | meaning |
 |---|---|
 | 0 | magic `04 81 ab ad` |
 | 4 | version `0x40080500` |
 | 8 | constant `0x00200000` |
-| 12 | file size (= len) |
+| 12 | file size (== len) |
 | 16 | entry count |
 | 20 | duplicate of count |
 | 24 | body — **unparsed** |
 
-**Confirmed relationship:** dynamic entry count > lexicon record count in every populated model except `en` (5223 < 7222) → model holds adapted/context entries, not a 1:1 word index.
+**Confirmed relationship:** dynamic entry count > lexicon record count in every
+populated model except `en` (5223 < 7222) → context/adaptation entries layered
+on words, not a 1:1 word index.
 
-### What is NOT done / open
+## What is OPEN (do next)
 
-- **Body grammar unverified.** Entries are variable-length (bodies not divisible by 7/8/9; uniform-grammar brute force fails on `en`). Observations only: per-file 11-byte body prefix; `49 92 24 01` (= id `0x924924` + flag `0x01`) appears `count-1` times in small models → likely a root/sentinel marker. No word-ID→lexicon mapping, no frequencies/weights/n-grams recovered.
-- No tests written yet for `dynamic_dat.py`; it is not wired into `discovery.py`, `extraction.py`, or `cli.py` inspect yet (still classified as a research target).
-
----
-
-## Next update steps (quick checklist)
-
-1. `cd ~/PycharmProjects/apple-lexicon-migration && source .venv/bin/activate` (or use `.venv/bin/...`).
-2. Add tests: `tests/test_dynamic_dat.py` (synthetic header: valid/empty/bad-magic/size-mismatch/count-mismatch).
-3. Wire into CLI `inspect` for `dynamic.dat` (currently `parsers/language_model.py` stub) and classify in `discovery.py`/`extraction.py` as `research` (does NOT block export).
-4. Run: `.venv/bin/python -m pytest -q` and `.venv/bin/ruff check src tests && .venv/bin/ruff format --check src tests`.
-5. Commit both untracked files + tests + wiring, e.g. `docs: dynamic.dat header findings + header-only parser`.
-6. **Do NOT** implement a body parser until the grammar is verified against real data. Follow the rules: no carved parsing as "verified", preserve originals, no synthetic typing.
+1. Tests for `dynamic_dat.py` (synthetic: valid / empty / bad-magic /
+   size-mismatch / count-mismatch).
+2. Wire into CLI `inspect` (currently `parsers/language_model.py` stub) and
+   classify as `research` in `discovery.py` / `extraction.py` (must NOT block
+   vocabulary export).
+3. Body grammar still **unverified**: variable-length entries; per-file 11-byte
+   body prefix; `49 92 24 01` (= id `0x924924` + flag `0x01`) appears
+   `count-1` times in small models (likely a root/sentinel marker). No word-ID
+   map, frequencies, weights or n-grams recovered. Do not claim otherwise.
 
 ## Rules reminder
-- Read AGENTS.md / docs/PROJECT_PLAN.md / PRIVACY.md before acting.
-- Real data only; never commit vocabulary, paths, or real hex dumps. Private outputs live in `~/KeyboardMigration-private/`.
-- Commit locally only; **never push/publish without explicit operator approval**.
-- Distinguish confirmed / inferred / unknown in all docs.
+- Read AGENTS.md / docs/PROJECT_PLAN.md / docs/PRIVACY.md before acting.
+- Real data only; never commit vocabulary, absolute paths or real hex dumps.
+  Private outputs stay in `~/KeyboardMigration-private/`.
+- Commit locally freely; push only when the operator says so (they approved
+  pushing as of this checkpoint — still confirm before future releases).
+- Keep confirmed / inferred / unknown explicit in every doc.
