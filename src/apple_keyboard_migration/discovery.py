@@ -60,6 +60,15 @@ DYNAMIC_LM_FILES = (
     "tags.dat",
 )
 
+# Research targets are discovered and structurally inspected but never
+# treated as vocabulary sources. They do not block extraction.
+RESEARCH_SOURCE_NAMES = (
+    "dynamic.dat",
+    "meta.dat",
+    "tags.dat",
+    "dynamic-counts.dat",
+)
+
 
 @dataclass(slots=True)
 class DiscoveredSource:
@@ -75,6 +84,11 @@ class DiscoveredSource:
     parse_summary: dict[str, object] | None = None
     errors: list[str] = field(default_factory=list)
 
+    @property
+    def research_target(self) -> bool:
+        """True for structurally inspected, non-vocabulary research files."""
+        return self.path is not None and self.path.name in RESEARCH_SOURCE_NAMES
+
     def to_summary_dict(self) -> dict[str, Any]:
         return {
             "source_id": self.source_id,
@@ -83,6 +97,7 @@ class DiscoveredSource:
             "size": self.size,
             "signature": self.signature,
             "locale_hint": self.locale_hint,
+            "research_target": self.research_target,
             "parse_summary": self.parse_summary,
             "errors": self.errors,
         }

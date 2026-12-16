@@ -26,6 +26,7 @@ from .exporters.jsonl import write_jsonl
 from .exporters.text import write_text
 from .extraction import extract_from_sources
 from .parsers.dynamic_counts import parse_dynamic_counts
+from .parsers.dynamic_dat import parse_dynamic_dat_file
 from .parsers.dynamic_lexicon import parse_dynamic_lexicon_file
 from .parsers.icloud import inspect_icloud_zip, parse_cdt_archive
 from .parsers.spelling import parse_local_dictionary
@@ -270,6 +271,10 @@ def _inspect_one(source: DiscoveredSource) -> dict[str, Any] | None:
     if source.path is None or source.status in ("missing", "empty", "inaccessible"):
         return None
     family = (source.signature or {}).get("family")
+    if source.path.name == "dynamic.dat":
+        # Header-only parser: validates the 24-byte header and reports the
+        # body as unparsed. Never guesses at records.
+        return parse_dynamic_dat_file(source.path).to_summary_dict()
     if family == "dynamic-dictionary":
         try:
             parsed = parse_dynamic_lexicon_file(source.path)

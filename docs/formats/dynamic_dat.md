@@ -5,6 +5,22 @@ No body parser is implemented; the file is classified and header-decoded
 only. Investigated 2026-12-13 from the owner's real models (no synthetic
 data, no typing experiments). No vocabulary or personal paths are recorded.
 
+## Implementation status (2026-12-16)
+
+* `parsers/dynamic_dat.py` remains **header-only** and strict: it validates
+  magic, version, constant, declared size and duplicate count fields, and
+  explicitly reports `body_parsed: false`. It never reads body records.
+* Diagnostic signature `dynamic-dat` (magic `04 81 ab ad`) is wired into
+  discovery and the CLI `inspect` path. `extraction.py` classifies
+  `dynamic.dat` as a **research** target, so it does not block vocabulary
+  export and contributes no records.
+* Synthetic tests cover valid/empty headers, short files, bad magic,
+  size mismatch, count mismatch, unexpected version/constant, inaccessible
+  files, and proof that invented body bytes never leak into summaries.
+* Re-validated locally on 26 real models: **15 `empty_model`, 11
+  `header_parsed`, 0 invalid**; declared size matched actual size and the two
+  count fields agreed in **26/26** files. Body grammar remains unverified.
+
 ## File set (per `*-dynamic.lm/`, declared by `Info.plist` `Contents`)
 
 | File | Info.plist `Type` | Status |

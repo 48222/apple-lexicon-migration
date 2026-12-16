@@ -22,6 +22,12 @@ import sqlite3
 import struct
 from collections.abc import Callable, Iterable, Sequence
 
+from .parsers.dynamic_dat import (
+    CONSTANT_AT_8,
+    EXPECTED_VERSION,
+    HEADER_LEN,
+)
+from .parsers.dynamic_dat import MAGIC as DYNAMIC_DAT_MAGIC
 from .parsers.dynamic_lexicon import HEADER_SIGNATURE
 
 # Invented words only. Never replace with real learned vocabulary.
@@ -145,6 +151,39 @@ def build_mixed_variant_lexicon(
 ) -> bytes:
     """Build a lexicon that mixes prefix classes and count widths."""
     return build_dynamic_lexicon(words, header_value=header_value, sort_words=True)
+
+
+# --- dynamic.dat (header-only synthetic fixtures) ---------------------------
+
+# Invented body bytes only. The parser must never interpret them; tests use
+# this marker to prove no body bytes leak into public summaries.
+DYNAMIC_DAT_BODY_MARKER = b"zavonex-body-not-parsed"
+
+
+def build_dynamic_dat(
+    body: bytes = b"",
+    entry_count: int = 0,
+    *,
+    declared_size: int | None = None,
+    count_duplicate: int | None = None,
+    magic: bytes = DYNAMIC_DAT_MAGIC,
+    version: int = EXPECTED_VERSION,
+    constant: int = CONSTANT_AT_8,
+) -> bytes:
+    """Build a synthetic ``dynamic.dat`` buffer with an explicit header.
+
+    The body is arbitrary bytes and is deliberately not required to match
+    ``entry_count``: the header-only parser validates header consistency only
+    and never claims to decode records. Overrides exist to build malformed
+    fixtures with known expected outcomes.
+    """
+    if len(magic) != 4:
+        raise ValueError("dynamic.dat magic must be exactly 4 bytes")
+    actual_size = HEADER_LEN + len(body)
+    size = actual_size if declared_size is None else declared_size
+    duplicate = entry_count if count_duplicate is None else count_duplicate
+    header = magic + struct.pack("<IIIII", version, constant, size, entry_count, duplicate)
+    return header + body
 
 
 # --- Malformed / adversarial builders ---------------------------------------

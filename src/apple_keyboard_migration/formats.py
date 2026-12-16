@@ -19,6 +19,10 @@ _ZIP_LOCAL = b"PK\x03\x04"
 _ZIP_EMPTY = b"PK\x05\x06"
 _GZIP = b"\x1f\x8b"
 _DYNAMIC_DICTIONARY_PREFIX = b"DynamicDictionary-"
+# ``dynamic.dat`` (DynamicDictionary language model) starts with this magic.
+# Only the four fixed bytes are used for classification; the body is never
+# interpreted here.
+_DYNAMIC_DAT_MAGIC = b"\x04\x81\xab\xad"
 # No ^ or \A anchor: re.match is given an explicit position after the prefix.
 _DYNAMIC_VERSION_RE = re.compile(rb"([0-9]+)\x00")
 
@@ -71,6 +75,14 @@ def detect(data: bytes) -> Signature:
             "DynamicDictionary-unknown",
             size,
             "dynamic-lexicon prefix without parseable version",
+        )
+
+    if data.startswith(_DYNAMIC_DAT_MAGIC):
+        return Signature(
+            "dynamic-dat",
+            "dynamic-dat",
+            size,
+            "dynamic.dat header (body unparsed)",
         )
 
     if data.startswith(_SQLITE):

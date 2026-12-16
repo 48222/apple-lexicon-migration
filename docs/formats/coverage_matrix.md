@@ -9,7 +9,7 @@ are **not** marked as extracted.
 |---|---|---|---|---|
 | `*-dynamic.lm/dynamic-lexicon.dat` | Learned words, counts, timestamps | **Parsed** (strict) | Exact words, byte offset, prefix class, count, timestamp | Prefix byte meaning; count encoding; timestamp epoch |
 | `*-dynamic.lm/Info.plist` | Model metadata | **Validated** (plist) | plist load + key/type list | Which keys carry version/locale/architecture |
-| `*-dynamic.lm/dynamic.dat` | Dynamic n-gram/context model | **Unsupported** (classified only) | Signature + size | Structure, word/ID mapping, offsets |
+| `*-dynamic.lm/dynamic.dat` | Dynamic n-gram/context model | **Header parsed** (strict); body unparsed | Signature, version, declared size, entry count, size/count consistency | Body grammar, record shape, word/ID mapping, weights/n-grams |
 | `*-dynamic.lm/meta.dat` | Model metadata | **Unsupported** (classified only) | Signature + size | Structure |
 | `*-dynamic.lm/tags.dat` | POS / tag data | **Unsupported** (classified only) | Signature + size | Structure, tag vocabulary |
 | `Spelling/dynamic-counts.dat` | Per-locale usage counters | **Parsed** (binary plist) | Locale→integer counters, total | Counter unit (keystrokes vs. words) |
@@ -24,8 +24,9 @@ are **not** marked as extracted.
 
 ## Verdict on "skipped research artefacts"
 
-`dynamic.dat`, `meta.dat`, `tags.dat`, and the AppleSpell container are **not
-extracted**. They are classified, sized, and reported as research targets.
+`dynamic.dat` bodies, `meta.dat`, `tags.dat`, and the AppleSpell container are
+**not extracted**. They are classified, sized, and reported as research
+targets; `dynamic.dat` additionally gets a strict 24-byte header summary.
 They do not contribute records and do not mark the extraction complete
 vacuously. Only `dynamic-lexicon.dat`, `TextReplacements.db`,
 `LocalDictionary`, `dynamic-counts.dat` (counters, not vocabulary) and iCloud

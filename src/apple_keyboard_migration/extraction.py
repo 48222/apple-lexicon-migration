@@ -46,13 +46,6 @@ VOCABULARY_SOURCE_NAMES = (
 
 AUXILIARY_SOURCE_NAMES = ("Info.plist",)
 
-RESEARCH_SOURCE_NAMES = (
-    "dynamic.dat",
-    "meta.dat",
-    "tags.dat",
-    "dynamic-counts.dat",
-)
-
 SOURCE_FORMATS = {
     "dynamic_lexicon": "apple-dynamic-lexicon-9",
     "text_replacements": "apple-text-replacements-sqlite",
@@ -99,7 +92,7 @@ def source_class(source: DiscoveredSource) -> str:
         return "vocabulary"
     if name in AUXILIARY_SOURCE_NAMES or name.endswith((".db-wal", ".db-shm")):
         return "auxiliary"
-    if name in RESEARCH_SOURCE_NAMES:
+    if source.research_target:
         return "research"
     if source.kind in ("icloud-baseline-zip", "icloud-cdt", "icloud-other"):
         return "research"

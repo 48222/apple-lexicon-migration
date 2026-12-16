@@ -11,7 +11,7 @@ starting with Gboard on Android.
 | Area | Status |
 |---|---|
 | `discover` (all macOS sources, every language) | Read-only, structural output only |
-| `inspect` (DynamicDictionary-9, TextReplacements, LocalDictionary, dynamic-counts, iCloud CDT, baseline ZIP) | Strict parsers, structural summaries |
+| `inspect` (DynamicDictionary-9, dynamic.dat header, TextReplacements, LocalDictionary, dynamic-counts, iCloud CDT, baseline ZIP) | Strict parsers, structural summaries; `dynamic.dat` body stays unparsed |
 | `extract` (private review JSONL/CSV/text) | Validated extraction, provenance preserved |
 | `export` (Gboard v2) | **Format reference-verified** byte-for-byte against a native Gboard v2 export |
 | `validate` (Gboard archive, optional reference) | Structural + round-trip + reference comparison |
@@ -26,6 +26,10 @@ starting with Gboard on Android.
 - A strict **DynamicDictionary-9** parser. The record layout is validated
   against 11 local lexicons: every file parses completely, every byte
   consumed, and the header count matches the record count (e.g. `en` 7222).
+- A strict **`dynamic.dat` header** validator (24-byte confirmed header:
+  magic, version, declared size, entry count). All 26 local models validate
+  size and duplicate-count consistency; the body is explicitly **not**
+  decoded and no records are claimed.
 - Provenance-preserving normalised records; JSONL is canonical, CSV is
   formula-injection safe.
 - **Gboard v2** export reproduces the native format exactly:
@@ -42,9 +46,9 @@ starting with Gboard on Android.
 - **On-device import of large archives** is not yet verified end to end.
 - **Field semantics** of DynamicDictionary-9 (count encoding, timestamp epoch,
   prefix bytes) are hypotheses; the layout is validated but meaning is not.
-- `dynamic.dat`, `meta.dat`, `tags.dat`, the AppleSpell container, and the
-  `model`/`gcmodel` semantics inside `baseline.zip` are **not** parsed and are
-  not counted as extracted.
+- The **body** of `dynamic.dat`, `meta.dat`, `tags.dat`, the AppleSpell
+  container, and the `model`/`gcmodel` semantics inside `baseline.zip` are
+  **not** parsed and are not counted as extracted.
 - The tool does not migrate Apple's prediction engine, n-grams or model
   weights, and does not recover a full iPhone typing history.
 
