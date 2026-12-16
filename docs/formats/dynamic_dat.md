@@ -136,8 +136,8 @@ The repeated unit is exactly `49 92 24 01`.
   is a fixed record-start cell, not a separator between records: there is one
   per record in 10/11 models and no additional copy at the end.
 * The English model is the exception: 4871 exact occurrences versus a declared
-  count of 5258 (387 fewer). The missing starts are spread throughout the
-  record area, not confined to a trailing section.
+  count of 5258 (387 fewer). The 387 are not a separate marker-free trailing
+  section; their interpretation is analysed in the count-discrepancy section.
 
 ### Confirmed: header cells and payload pairs
 
@@ -197,13 +197,77 @@ lexicon:
 * No standard hash of decoded lexicon words matched dynamic record cells or
   prefix cells.
 
+### Count discrepancy investigation (2026-12-16)
+
+Recalculated from the current files (no historical counts):
+
+| model | declared count | exact markers | difference | prefix entries | last prefix value |
+|---|---:|---:|---:|---:|---:|
+| de | 10 | 10 | 0 | 11 | 0x000003 |
+| en | 5258 | 4871 | **387** | 5259 | 0x000017 |
+| es | 9 | 9 | 0 | 10 | 0x000005 |
+| fr | 12 | 12 | 0 | 13 | 0x000003 |
+| is | 3 | 3 | 0 | 4 | 0x000003 |
+| it | 40 | 40 | 0 | 41 | 0x000004 |
+| nb | 4 | 4 | 0 | 5 | 0x000003 |
+| nl | 10 | 10 | 0 | 11 | 0x000003 |
+| pl | 4 | 4 | 0 | 5 | 0x000005 |
+| ro | 8 | 8 | 0 | 9 | 0x000003 |
+| ru | 4 | 4 | 0 | 5 | 0x000003 |
+
+Confirmed observations:
+
+* The discrepancy exists **only in `en`**: 5258 declared vs 4871 exact
+  `49 92 24 01` starts. All ten small models have difference 0.
+* `en` record area: 370042 4-byte cells; 355429 cells are not part of the
+  three-cell header of a marked record.
+* `en` contains 1193 additional cells whose first byte is `0x49`
+  (`49b40300` 637, `499e0700` 67, `49244902` 43, `49550900` 41, …). **Every one
+  occurs after the three header cells of a marked span**; none occurs at
+  offset 0 of a marked span.
+* Restricting candidate starts to tags outside the learned header-tag sets and
+  requiring the next two tags to match marked-record header grammar produced no
+  alternative start type with a count near 387. The naïve unrestricted triple
+  search is dominated by payload pairs and is not evidence for a new type.
+* Marker-span parity and length categories do not isolate 387: `en` has 4306
+  odd-length and 565 even-length spans, with no category count equal to 387.
+* The declared count equals `prefix_cells - 1` in **11/11** models. The final
+  prefix cell is small and sentinel-like (0x000003–0x000017).
+* In `en`, the final prefix value `0x000017` also occurs earlier at index 2757;
+  therefore distinct prefix values = **5258**, exactly the declared count.
+* Prefix values are strongly related to the body value space: 3949/5258
+  (75.1%) of `en` prefix values also occur as 24-bit cell values somewhere in
+  the body, far above chance for a 24-bit space.
+
+Rejected or unsupported explanations:
+
+* A second top-level constant marker analogous to `49 92 24 01` was not found.
+* The 1193 payload `0x49` cells do not equal 387 and are distributed across both
+  payload-pair positions; they are not a clean start set.
+* Even-length spans (565) are not the missing count.
+* No structural category count within ±25 of 387 emerged from span length,
+  cell-1 tag/nibble, cell-2 tag, or payload-pair tags.
+
+### Competing hypotheses for the discrepancy
+
+1. **Index-entry interpretation (best supported):** the declared count is the
+   number of prefix/index entries (non-sentinel prefix cells), not a literal
+   count of top-level marker records. This fits `count = prefix_cells - 1`
+   exactly in all 11 models; `en` is simply the only model where several index
+   entries do not correspond to a marked top-level record.
+2. **Alternative record type (unresolved):** the 387 may be records whose start
+   cell is not `49 92 24 01`, embedded among payload cells. The extra `0x49`
+   payload variants are candidates, but no boundary grammar identifies exactly
+   387 of them, so this remains unproven.
+3. **Logical entries vs physical records:** `en` may consolidate multiple
+   logical entries into fewer marked records, or include deleted/non-emitted
+   entries. No tombstone or consolidation rule was verified.
+
 ### Inferred (not confirmed)
 
-* `en` may contain a second record type not starting with `49 92 24 01`, may
-  include non-emitted/deleted entries in the count, or may use a count semantic
-  that differs from literal record count. Evidence does not distinguish these.
-* The prefix is plausibly a compact index/hash table (3 bytes per entry, third
-  byte a type/length tag), but no indexing relationship is proven.
+* The prefix is most plausibly a compact index/hash table (3 bytes per entry,
+  final cell sentinel-like, third byte a type/length tag). The declared count
+  behaves like its entry count, but the indexing function is unproven.
 * The 12-byte header may represent a key/value node: cell 1 a 24-bit key plus
   4-bit class/level nibble, cell 2 a 24-bit value/link plus small tag. This is
   a hypothesis; endianness and field roles are not confirmed.
@@ -213,8 +277,10 @@ lexicon:
 
 ### Unknown / unresolved
 
-* Location and encoding of the 387 record starts missing from the `en` marker
-  scan.
+* Identity and encoding of the 387 `en` index entries that lack a top-level
+  marker; they are not proven to be missing records.
+* Whether the declared count is an index-entry count, a logical-entry count, or
+  a record count whose semantics changed for large models.
 * Exact meaning of prefix cells, cell-1 nibble, cell-2 low byte, and the
   9-byte trailer.
 * Whether the record area is a hash map, trie/edge list, n-gram table, or a

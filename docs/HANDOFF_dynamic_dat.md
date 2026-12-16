@@ -61,7 +61,12 @@ Read `docs/formats/dynamic_dat.md` for the full evidence tables. Confirmed:
 
 ## OPEN (next research)
 
-1. Locate the 387 `en` record starts that lack the `49 92 24 01` marker.
+1. The 387 discrepancy is **not yet a located record set**. Current evidence:
+   `count == prefix_cells - 1` in 11/11 models; all 1193 extra `0x49` cells in
+   `en` lie inside marked payloads, and no alternative start rule matches 387.
+   Best-supported interpretation: the header count is an index-entry count;
+   the 387 identities remain unresolved. See the count-discrepancy section in
+   `docs/formats/dynamic_dat.md`.
 2. Decode the prefix cells (3 bytes each; third byte has a small alphabet,
    including `0` and `0xC0`) and prove whether they are indexes/hashes.
 3. Decode the two 4-byte record cells and the 8-byte payload pairs; establish
