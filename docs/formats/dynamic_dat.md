@@ -71,8 +71,9 @@ For the ten small populated models, the dynamic count exceeds the
 This is consistent with context/adaptation entries layered on learned words,
 but it is not proof of the body grammar. The earlier `en` figures
 (7222 lexicon / 5223 dynamic) are **stale**: the current `en` lexicon is
-138212 bytes and the strict parser stops at 1807 records with status
-`ambiguous`. No English lexicon total is available from the current parser.
+138212 bytes, parses completely as **7252 records**, and the current
+`dynamic.dat` count is **5258** (fewer than the lexicon, unlike the small
+models).
 
 ## Body structure investigation (2026-12-16)
 
@@ -189,13 +190,12 @@ The header count no longer has a single unambiguous relationship to the
 lexicon:
 
 * For ten models, marker-record count equals the declared count.
-* The `en` lexicon changed since the 2026-12-13 checkpoint (138212 bytes now).
-  The strict DynamicDictionary-9 parser currently stops at 1807 records with
-  status `ambiguous` and 104854 trailing bytes, so the English lexicon record
-  total is **not available** from the current parser. English dynamic-to-lexicon
-  comparison is therefore blocked; earlier 7222/5223 figures are stale.
-* No standard hash of decoded small-model lexicon words matched dynamic record
-  cells or prefix cells.
+* The `en` lexicon changed since the 2026-12-13 checkpoint (138212 bytes now)
+  and parses completely as **7252 records** after the 2026-12-16 reserved-flag
+  fix. The current `en` dynamic count is **5258**, i.e. fewer than the lexicon;
+  the earlier 7222/5223 figures are stale.
+* No standard hash of decoded lexicon words matched dynamic record cells or
+  prefix cells.
 
 ### Inferred (not confirmed)
 

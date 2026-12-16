@@ -11,11 +11,11 @@ the authoritative field-by-field investigation is
 | Bytes | Interpretation | Status |
 |---|---|---|
 | 0–19 | ASCII `DynamicDictionary-9` + NUL (20 bytes) | Confirmed |
-| 20–23 | Big-endian uint32 | **Entry count (confirmed)**: equals the number of records parsed for all 11 local samples (6, 7, 1, 2, 7, 2, 2, 34, 6, 6, **7222**). Still a consistency check, never a boundary source |
+| 20–23 | Big-endian uint32 | **Entry count (confirmed)**: equals the number of records parsed for all 11 local samples (6, 7, 1, 2, 7, 2, 2, 34, 6, 6, **7252**). Still a consistency check, never a boundary source |
 | record prefix | If first byte == `0xC0`: 4 bytes `[c0][flag][b2][b3]`. Otherwise: 2 bytes `[b0][b1]` (b0 range `0x83..0xBF`) | Boundary rule confirmed |
 | prefix flag (`prefix[1]`, c0 only) | `0xC0` = dated record (timestamp present); `0x00–0x09` = small flag/level codes | Presence gate **confirmed**; per-value meaning **inferred** |
 | count | Variable-length LE integer: 1 byte, or 2 bytes when byte0's high bit is set; value = `(b0 & 0x7F) | (b1 << 7)` | Encoding **confirmed**; meaning **inferred** (cumulative frequency) |
-| 3 bytes | Always zero in every validated record | Confirmed zero; meaning **unknown** |
+| reserved (3 bytes) | `[00 00][flag]`: first two bytes always zero; flag observed as `0x00` or `0x01` | Prefix zeroes **confirmed**; flag set **confirmed**, meaning **unknown** |
 | 4 bytes | Big-endian uint32 timestamp; 0 = absent; read as **Unix seconds** (1970 epoch) → ~2011 for local samples | Parsing + presence **confirmed**; epoch **inferred** (CFAbsoluteTime would give ~2042, rejected). Gated by `prefix[1]==0xC0` (**confirmed**) |
 | word | Exact UTF-8 bytes + NUL terminator | Confirmed; strict UTF-8 validated per record |
 | word order | — | **Not globally sorted**; monotonicity is an observation only |
@@ -33,7 +33,7 @@ value == record count:
 | Sample | size | header | records | c0-prefix | 2-byte prefix |
 |---|---|---|---|---|---|
 | de | 132 | 6 | 6 | 6 | 0 |
-| en | 137659 | 7222 | 7222 | 6184 | 1038 |
+| en | 138212 | 7252 | 7252 | 6214 | 1038 |
 | es | 112 | 6 | 6 | 1 | 5 |
 | fr | 139 | 7 | 7 | 7 | 0 |
 | is | 41 | 1 | 1 | 1 | 0 |
@@ -66,6 +66,24 @@ No words, hex dumps or personal paths from these samples are published.
 
 ## Resolved since the initial notes
 
+* **English parse ambiguity (2026-12-16):** the parser stopped at record 1807
+  because a new record used `00 00 01` in the 3-byte reserved field. The exact
+  cause was the strict `gap == 00 00 00` check, not a shifted prefix/count or a
+  multi-section file. Treating the field as `[00 00][flag]` and allowing flags
+  `0x00`/`0x01` yields 7252/7252 records, zero trailing bytes, header count
+  7252, and a byte-for-byte round-trip. No additional `DynamicDictionary`
+  signature exists in the file. No raw private binary snapshot was available;
+  the previous private review export contained 7222 English records, so the
+  current file has 30 more.
+* **Reserved-field flag (2026-12-16, confirmed observation):** the 3 bytes
+  previously described as an always-zero gap are `[00 00][flag]`. In the
+  current English file, 7224 records use flag `0x00` and 28 use flag `0x01`;
+  the other ten lexicons use only `0x00`. All 28 flag-1 records have a dated
+  `c0` prefix and a timestamp in a 20-second window
+  (`1313030450..1313030469`, 2011-08-11 Unix). The flag's **meaning** is
+  unknown; flags outside `{0x00, 0x01}` fail safely as ambiguous.
+  The updated parser consumes all 7252 English records with zero trailing
+  bytes and reserialises the 138212-byte file byte-for-byte.
 * **Count encoding (confirmed):** variable-length LE integer,
   `value = (b0 & 0x7F) | (b1 << 7)` when byte0's high bit is set. (Previously
   listed as "could be LE-u16 padded or a varint".)

@@ -96,8 +96,13 @@ def build_record(
     prefix: bytes | None = None,
     count: int | None = None,
     timestamp: int | None = None,
+    reserved_flag: int = 0,
 ) -> bytes:
-    """Build one synthetic record for the validated layout."""
+    """Build one synthetic record for the validated layout.
+
+    ``reserved_flag`` is the third byte of the reserved ``[00 00][flag]``
+    field. Real samples currently use only 0x00 and 0x01.
+    """
     encoded = word.encode("utf-8")
     if b"\x00" in encoded:
         raise ValueError(f"fixture word must not contain NUL: {word!r}")
@@ -110,13 +115,16 @@ def build_record(
     if prefix_bytes[0] < 0x80 or prefix_bytes[0] > 0xC0:
         raise ValueError("fixture prefix first byte outside the validated 0x80..0xC0 range")
 
+    if not 0 <= reserved_flag <= 0xFF:
+        raise ValueError("reserved_flag must fit in one byte")
     count_value = default_count(index, word) if count is None else count
     count_bytes = encode_count(count_value)
     timestamp_value = default_timestamp(index, word) if timestamp is None else timestamp
     return (
         prefix_bytes
         + count_bytes
-        + b"\x00\x00\x00"
+        + b"\x00\x00"
+        + bytes([reserved_flag])
         + struct.pack(">I", timestamp_value)
         + encoded
         + b"\x00"
@@ -229,7 +237,7 @@ def with_empty_word(data: bytes, insert_at: int) -> bytes:
 
 
 def with_nonzero_gap(data: bytes, gap_offset: int, byte_value: int = 0x01) -> bytes:
-    """Corrupt one of the fixed zero gap bytes."""
+    """Corrupt one of the two reserved-prefix bytes (expected ``00 00``)."""
     mutated = bytearray(data)
     mutated[gap_offset] = byte_value
     return bytes(mutated)

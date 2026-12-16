@@ -66,8 +66,9 @@ Read `docs/formats/dynamic_dat.md` for the full evidence tables. Confirmed:
    including `0` and `0xC0`) and prove whether they are indexes/hashes.
 3. Decode the two 4-byte record cells and the 8-byte payload pairs; establish
    whether they are hash-map entries, trie edges, or n-gram context links.
-4. Resolve why the current `en` `dynamic-lexicon` parser stops at 1807 records
-   (`ambiguous`) before attempting any English semantic comparison.
+4. ~~Resolve the `en` lexicon parser ambiguity.~~ **Done 2026-12-16:** the
+   reserved field is `[00 00][flag]`; `en` now parses all 7252 records and
+   reserialises byte-for-byte.
 5. No body parser until these are verified. No word/ID mapping, frequencies,
    weights or n-grams are recovered today.
 

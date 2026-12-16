@@ -43,14 +43,16 @@ def test_record_fields_round_trip() -> None:
     record = result.records[0]
     assert record.prefix == fixtures.default_prefix(0, "zavonex")
     assert len(record.count_bytes) == 2
-    assert record.zero_gap == b"\x00\x00\x00"
+    assert record.reserved == b"\x00\x00\x00"
+    assert record.reserved_flag == 0
+    assert record.zero_gap == record.reserved  # deprecated alias
     assert record.timestamp == 1_300_000_000
     assert record.word == "zavonex"
 
 
 def test_two_byte_count_boundary() -> None:
     # Counts >= 0x80 use the two-byte form; the parser must use the second
-    # byte to locate the word instead of mistaking it for the zero gap.
+    # byte to locate the word instead of mistaking it for the reserved field.
     record = fixtures.build_record("zavonex", count=300)
     data = fixtures.build_dynamic_lexicon(["zavonex"], record_factory=lambda w, i: record)
     result = parse_dynamic_lexicon(data)
@@ -170,14 +172,44 @@ def test_empty_word_is_ambiguous() -> None:
     assert any("empty word" in issue.reason for issue in result.issues)
 
 
-def test_nonzero_gap_is_ambiguous() -> None:
+def test_nonzero_reserved_prefix_is_ambiguous() -> None:
     record = fixtures.build_record("zavonex")
     data = fixtures.build_dynamic_lexicon(["zavonex"], record_factory=lambda w, i: record)
-    # gap starts after prefix(4) + count(1) at offset 24+5
+    # reserved field starts after prefix(4) + count(1) at offset 24+5
     mutated = fixtures.with_nonzero_gap(data, gap_offset=24 + 4 + 1)
     result = parse_dynamic_lexicon(mutated)
     assert result.status == "ambiguous"
-    assert any("gap field" in issue.reason for issue in result.issues)
+    assert any("reserved field prefix" in issue.reason for issue in result.issues)
+
+
+def test_reserved_flag_one_is_accepted_and_lossless() -> None:
+    from apple_keyboard_migration.parsers.dynamic_lexicon import (
+        serialise_dynamic_lexicon,
+    )
+
+    record = fixtures.build_record(
+        "zavonex",
+        prefix=fixtures.PREFIX_C0_TS + b"\x05",
+        count=3,
+        timestamp=1_303_030_450,
+        reserved_flag=1,
+    )
+    data = fixtures.build_dynamic_lexicon(["zavonex"], record_factory=lambda w, i: record)
+    result = parse_dynamic_lexicon(data)
+    assert result.complete is True
+    parsed = result.records[0]
+    assert parsed.reserved == b"\x00\x00\x01"
+    assert parsed.reserved_flag == 1
+    assert result.to_summary_dict()["reserved_flags"] == {"0x01": 1}
+    assert serialise_dynamic_lexicon(result) == data
+
+
+def test_unknown_reserved_flag_is_ambiguous() -> None:
+    record = fixtures.build_record("zavonex", reserved_flag=2)
+    data = fixtures.build_dynamic_lexicon(["zavonex"], record_factory=lambda w, i: record)
+    result = parse_dynamic_lexicon(data)
+    assert result.status == "ambiguous"
+    assert any("reserved flag 0x02" in issue.reason for issue in result.issues)
 
 
 def test_unsorted_words_are_reported_not_rejected() -> None:
@@ -217,6 +249,7 @@ def test_public_summary_contains_no_words_or_metadata() -> None:
         assert word not in serialised
     assert "prefix_hex" not in serialised
     assert "count_bytes_hex" not in serialised
+    assert "reserved_hex" not in serialised
     assert "zero_gap_hex" not in serialised
 
 
@@ -227,6 +260,10 @@ def test_private_record_preserves_unknown_metadata_verbatim() -> None:
     private = result.records[0].to_private_dict()
     assert bytes.fromhex(private["prefix_hex"]) == fixtures.default_prefix(0, "zavonex")
     assert bytes.fromhex(private["count_bytes_hex"]) == fixtures.encode_count(300)
+    assert bytes.fromhex(private["reserved_hex"]) == b"\x00\x00\x00"
+    assert private["reserved_prefix_hex"] == "0000"
+    assert private["reserved_flag"] == 0
+    assert private["reserved_notes"]["prefix_zero_bytes"] == "confirmed"
     assert bytes.fromhex(private["zero_gap_hex"]) == b"\x00\x00\x00"
     assert private["timestamp_raw_u32be"] == 1_300_000_000
     assert private["count_notes"]["encoding"] == "confirmed"

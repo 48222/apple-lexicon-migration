@@ -28,14 +28,14 @@ to within 12 ms). Under this epoch `creationTime` → 2025-01-16, `lastDecay` �
 
 ## The lexicon `u32` timestamp field
 
-The 4 bytes after the 3-zero gap are a **big-endian uint32**. It is **present
-(≠0) only for a subset of records** and decodes as:
+The 4 bytes after the 3-byte reserved field are a **big-endian uint32**. It is
+**present (≠0) only for a subset of records** and decodes as:
 
 **Inferred: Unix epoch (seconds since 1970), not CFAbsoluteTime.**
 
 | Epoch applied | Result for `en` | Plausible? |
 |---|---|---|
-| Unix (1970) | 2011-07-31 … 2011-08-10 | Yes — a ~10-day window, consistent across en/de/it/nl |
+| Unix (1970) | 2011-07-31 … 2011-08-11 | Yes — a ~11-day window, consistent across en/de/it/nl |
 | CFAbsoluteTime (2001) | 2042-07-31 … 2042-08-10 | No — future date |
 
 Evidence:
@@ -90,16 +90,17 @@ Across every lexicon, `prefix[1]` takes only `0–9` plus the special `0xC0`.
 ## Count field — encoding
 
 **Confirmed (encoding):** the count is a **variable-length little-endian
-integer**, 1 or 2 bytes, spliced between the prefix and the 3-zero gap:
+integer**, 1 or 2 bytes, spliced between the prefix and the 3-byte reserved
+field (`[00 00][flag]`):
 
 * 1 byte when the first count byte `< 0x80` → value `0…127` (observed 1–126).
 * 2 bytes when the first count byte `≥ 0x80` → value
   `(b0 & 0x7F) | (b1 << 7)` → `128…32767+` (observed 128–32641).
 
 The high bit of the first byte is the **length marker**, and the low 7 bits are
-the value's low bits. The decode is fully self-consistent: all 7,222 `en`
-records re-serialise byte-for-byte, the 3-zero gap holds everywhere, and 7,063
-records use 1 byte while 159 use 2 bytes.
+the value's low bits. The decode is fully self-consistent: all 7,252 current
+`en` records re-serialise byte-for-byte, the reserved-prefix `00 00` holds in
+every record, and 7,093 records use 1 byte while 159 use 2 bytes.
 
 > Correction to the earlier draft in this repo: the previous implementation
 > treated the value as "LE u16 with zero padding"; the accurate model is the

@@ -24,8 +24,10 @@ count                         1 or 2 bytes, variable-length little-endian:
                                                                             (confirmed encoding;
                                                                              meaning inferred:
                                                                              cumulative frequency)
-3 bytes                       always zero                              (confirmed;
-                                                                         meaning unknown)
+reserved                      3-byte reserved field:
+                              bytes 0-1 always zero                    (confirmed)
+                              byte 2 = record flag, observed 0x00/0x01 (allowed set
+                                                                         confirmed; meaning unknown)
 4 bytes                       big-endian uint32 "dated" timestamp; 0 = absent.
                               Read as UNIX seconds (1970 epoch) — local samples
                               -> 2011-07-31..2011-08-10. Reading it as
@@ -44,11 +46,19 @@ plain Unix seconds; do not add the 2001 offset to it.
 Timestamp-presence flag (confirmed): for ``c0``-prefixed records, byte 1 of the
 prefix (``prefix[1]``) gates whether the timestamp field is non-zero. Values
 0..9 appear as small flag/level codes (meaning inferred); the special value
-0xC0 marks a dated record (timestamp present 1376/1376 in ``en``).
+0xC0 marks a dated record (timestamp present in every dated local record,
+including 1404/1404 in the current ``en`` sample).
 
-The parser never skips bytes, validates the zero gap, requires strict UTF-8
-and a full consuming parse, and reports every stop precisely. It is lossless:
+The parser never skips bytes, validates the reserved prefix bytes and the
+currently observed record-flag set, requires strict UTF-8 and a full consuming
+parse, and reports every stop precisely. It is lossless:
 ``serialise_dynamic_lexicon`` reproduces the input byte-for-byte.
+
+Record-flag history: the field was previously documented as a fixed 3-byte zero
+gap. The 2026-12-16 English sample contains 28 records whose third byte is
+``0x01`` while bytes 0-1 remain zero, so the parser now models the field as
+``[00 00][flag]``. Flags outside the observed set ``{0x00, 0x01}`` still fail
+safely as ambiguous.
 """
 
 from __future__ import annotations
@@ -69,6 +79,11 @@ CFABSOLUTETIME_EPOCH_OFFSET = 978307200  # seconds between 1970-01-01 and 2001-0
 # prefix[1] value that marks a record whose timestamp field is present.
 DATED_FLAG_BYTE = 0xC0
 
+# The 3-byte reserved field is [00 00][flag]. Both leading bytes are confirmed
+# zero in every real sample; byte 2 is currently observed only as 0x00 or 0x01.
+RESERVED_ZERO_PREFIX = b"\x00\x00"
+ALLOWED_RESERVED_FLAGS = (0x00, 0x01)
+
 STATUS_COMPLETE = "complete"
 STATUS_AMBIGUOUS = "ambiguous"
 STATUS_TRUNCATED = "truncated"
@@ -85,7 +100,7 @@ UNKNOWN = "unknown"
 class DynamicRecord:
     """One strictly parsed record.
 
-    Raw bytes (``prefix``, ``count_bytes``, ``zero_gap``, and the raw
+    Raw bytes (``prefix``, ``count_bytes``, ``reserved``, and the raw
     timestamp) are preserved verbatim for lossless re-serialisation and
     private local outputs. Public summaries never include them.
     """
@@ -94,7 +109,7 @@ class DynamicRecord:
     prefix: bytes
     count_bytes: bytes
     count_value: int
-    zero_gap: bytes
+    reserved: bytes
     timestamp: int
     word: str
     word_bytes: bytes
@@ -104,6 +119,16 @@ class DynamicRecord:
     @property
     def prefix_class(self) -> str:
         return "c0" if self.prefix[0] == 0xC0 else "other"
+
+    @property
+    def reserved_flag(self) -> int:
+        """Third byte of the reserved field; observed values 0x00 and 0x01."""
+        return self.reserved[2]
+
+    @property
+    def zero_gap(self) -> bytes:
+        """Deprecated alias for ``reserved`` (kept for older private outputs)."""
+        return self.reserved
 
     @property
     def dated_flag(self) -> bool:
@@ -161,8 +186,16 @@ class DynamicRecord:
                     "cumulative usage frequency."
                 ),
             },
-            "zero_gap_hex": self.zero_gap.hex(),
-            "zero_gap_notes": {"status": CONFIRMED, "meaning": UNKNOWN},
+            "reserved_hex": self.reserved.hex(),
+            "reserved_prefix_hex": self.reserved[:2].hex(),
+            "reserved_flag": self.reserved_flag,
+            "reserved_notes": {
+                "prefix_zero_bytes": CONFIRMED,
+                "allowed_flags": [f"0x{flag:02x}" for flag in ALLOWED_RESERVED_FLAGS],
+                "flag_meaning": UNKNOWN,
+            },
+            # Backward-compatible key for older private review outputs.
+            "zero_gap_hex": self.reserved.hex(),
             "timestamp_raw_u32be": self.timestamp,
             "timestamp_unix_seconds": self.timestamp_unix(),
             "timestamp_as_cfabsolute_seconds": self.timestamp_as_cfabsolute(),
@@ -243,6 +276,10 @@ class DynamicLexiconResult:
         counts = [record.count_value for record in self.records]
         dated = sum(1 for r in self.records if r.dated_flag)
         dated_with_ts = sum(1 for r in self.records if r.dated_flag and r.has_timestamp)
+        reserved_flags: dict[str, int] = {}
+        for record in self.records:
+            key = f"0x{record.reserved_flag:02x}"
+            reserved_flags[key] = reserved_flags.get(key, 0) + 1
         return {
             "size": self.size,
             "status": self.status,
@@ -256,6 +293,7 @@ class DynamicLexiconResult:
             "trailing_bytes": self.trailing_bytes,
             "prefix_classes": dict(self.prefix_classes),
             "flag_codes": dict(self.flag_codes),
+            "reserved_flags": reserved_flags,
             "issues": [issue.to_dict() for issue in self.issues],
             "word_order_monotonic": self.word_order_monotonic,
             "word_stats": {
@@ -382,12 +420,21 @@ def parse_dynamic_lexicon(data: bytes) -> DynamicLexiconResult:
 
         count_bytes = data[count_pos : count_pos + count_len]
         gap_pos = count_pos + count_len
-        zero_gap = data[gap_pos : gap_pos + 3]
-        if zero_gap != b"\x00\x00\x00":
+        reserved = data[gap_pos : gap_pos + 3]
+        if reserved[:2] != RESERVED_ZERO_PREFIX:
             result.issues.append(
                 ParseIssue(
                     gap_pos,
-                    "non-zero bytes in the fixed gap field; layout not understood",
+                    "non-zero bytes in the reserved field prefix; expected 00 00",
+                )
+            )
+            result.status = STATUS_AMBIGUOUS
+            break
+        if reserved[2] not in ALLOWED_RESERVED_FLAGS:
+            result.issues.append(
+                ParseIssue(
+                    gap_pos + 2,
+                    f"reserved flag 0x{reserved[2]:02x} outside the observed 0x00/0x01 set",
                 )
             )
             result.status = STATUS_AMBIGUOUS
@@ -422,7 +469,7 @@ def parse_dynamic_lexicon(data: bytes) -> DynamicLexiconResult:
             prefix=prefix,
             count_bytes=count_bytes,
             count_value=decode_count(count_bytes),
-            zero_gap=zero_gap,
+            reserved=reserved,
             timestamp=timestamp,
             word=word,
             word_bytes=word_bytes,
@@ -481,7 +528,7 @@ def serialise_dynamic_lexicon(
     for record in result.records:
         buf += record.prefix
         buf += record.count_bytes
-        buf += record.zero_gap
+        buf += record.reserved
         buf += struct.pack(">I", record.timestamp)
         buf += record.word_bytes
         buf += b"\x00"

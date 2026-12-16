@@ -25,7 +25,7 @@ starting with Gboard on Android.
   `Spelling/dynamic-counts.dat`, and the iCloud TextInput `Dictionaries` tree.
 - A strict **DynamicDictionary-9** parser. The record layout is validated
   against 11 local lexicons: every file parses completely, every byte
-  consumed, and the header count matches the record count (e.g. `en` 7222).
+  consumed, and the header count matches the record count (e.g. `en` 7252).
 - A strict **`dynamic.dat` header** validator (24-byte confirmed header:
   magic, version, declared size, entry count). All 26 local models validate
   size and duplicate-count consistency; the body is explicitly **not**
