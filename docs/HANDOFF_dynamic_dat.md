@@ -1,4 +1,4 @@
-# Handoff — dynamic.dat (header stage complete, body still open)
+# Handoff — dynamic.dat (body structurally mapped, semantics still open)
 
 **Updated:** 2026-12-16 · **Repo:** `~/PycharmProjects/apple-lexicon-migration`
 **Branch:** `main` · working tree committed locally after this stage.
@@ -43,14 +43,33 @@
 | 20 | duplicate of count |
 | 24 | body — **unparsed** |
 
+## DONE (2026-12-16 body investigation)
+
+Read `docs/formats/dynamic_dat.md` for the full evidence tables. Confirmed:
+
+- Body = `3 × (count + 1)`-byte prefix + record area + 9-byte trailer (11/11).
+- Every marker-delimited record has length `12 + 4k`; first marker is exactly
+  at `prefix_len`.
+- `49 92 24 01` occurs once per record (header count) in 10/11 models. It is
+  **not** the byte encoding of `0x924924` and not a separator. `en` has 4871
+  markers vs 5258 count.
+- Records contain three 4-byte cells; trailing cells group into 8-byte pairs.
+  In de/es/pl, first pair values lie in the record cell-1 value set and second
+  values in the cell-2 set.
+- Trailer length is 9; its last three bytes are zero in 11/11.
+- No prefix-offset or standard-hash relationship was found.
+
 ## OPEN (next research)
 
-1. Verify body grammar against real data before implementing anything.
-2. Resolve the per-file 11-byte body prefix and variable-length entry shape.
-3. Investigate `49 92 24 01` (`id 0x924924` + flag `0x01`) as a possible
-   root/sentinel marker (`count-1` occurrences in small models).
-4. Establish any word-ID mapping to `dynamic-lexicon` records, frequencies,
-   weights or n-grams. None are recovered today.
+1. Locate the 387 `en` record starts that lack the `49 92 24 01` marker.
+2. Decode the prefix cells (3 bytes each; third byte has a small alphabet,
+   including `0` and `0xC0`) and prove whether they are indexes/hashes.
+3. Decode the two 4-byte record cells and the 8-byte payload pairs; establish
+   whether they are hash-map entries, trie edges, or n-gram context links.
+4. Resolve why the current `en` `dynamic-lexicon` parser stops at 1807 records
+   (`ambiguous`) before attempting any English semantic comparison.
+5. No body parser until these are verified. No word/ID mapping, frequencies,
+   weights or n-grams are recovered today.
 
 ## Rules reminder
 

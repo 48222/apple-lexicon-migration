@@ -9,7 +9,7 @@ are **not** marked as extracted.
 |---|---|---|---|---|
 | `*-dynamic.lm/dynamic-lexicon.dat` | Learned words, counts, timestamps | **Parsed** (strict) | Exact words, byte offset, prefix class, count, timestamp | Prefix byte meaning; count encoding; timestamp epoch |
 | `*-dynamic.lm/Info.plist` | Model metadata | **Validated** (plist) | plist load + key/type list | Which keys carry version/locale/architecture |
-| `*-dynamic.lm/dynamic.dat` | Dynamic n-gram/context model | **Header parsed** (strict); body unparsed | Signature, version, declared size, entry count, size/count consistency | Body grammar, record shape, word/ID mapping, weights/n-grams |
+| `*-dynamic.lm/dynamic.dat` | Dynamic n-gram/context model | **Header parsed** (strict); body structurally mapped, unparsed | Signature, version, declared size, entry count; body = 3×(count+1) prefix + 12+4k-byte records + 9-byte trailer | Record-cell semantics, prefix indexing, missing `en` record starts, word/ID mapping, weights/n-grams |
 | `*-dynamic.lm/meta.dat` | Model metadata | **Unsupported** (classified only) | Signature + size | Structure |
 | `*-dynamic.lm/tags.dat` | POS / tag data | **Unsupported** (classified only) | Signature + size | Structure, tag vocabulary |
 | `Spelling/dynamic-counts.dat` | Per-locale usage counters | **Parsed** (binary plist) | Locale→integer counters, total | Counter unit (keystrokes vs. words) |

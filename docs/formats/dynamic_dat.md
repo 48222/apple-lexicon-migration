@@ -35,8 +35,8 @@ data, no typing experiments). No vocabulary or personal paths are recorded.
 
 ## Confirmed: 24-byte header
 
-All 15 models (bg, da, fi, sv empty; is, nb, ru, pl, ro, es, fr, nl, de, it,
-en populated) share one header layout:
+At the 2026-12-16 scan, 26 models were present: 15 empty and 11 populated.
+All populated models share one header layout:
 
 | Offset | Size | Value / meaning | Status |
 |---|---|---|---|
@@ -48,13 +48,13 @@ en populated) share one header layout:
 | 20 | 4 | duplicate of @16 | confirmed (identical) |
 | 24 | — | body | see below |
 
-Empty models (`bg`, `da`, `fi`, `sv`) are exactly 24 bytes with count 0 and no
-body. The populated models' counts: is 3, nb/ru/pl 4, ro 8, es 9, fr 12, nl/de 10,
-it 40, **en 5223**.
+Empty models in the current scan are exactly 24 bytes with count 0 and no
+body. Populated counts at this checkpoint: is 3, nb/ru/pl 4, ro 8, es 9, fr 12,
+nl/de 10, it 40, **en 5258**.
 
-## Confirmed relationship with the lexicon
+## Lexicon relationship (small models only)
 
-For every populated model, `dynamic` count **exceeds** the
+For the ten small populated models, the dynamic count exceeds the
 `dynamic-lexicon` record count:
 
 | locale | lexicon records | dynamic count |
@@ -67,41 +67,164 @@ For every populated model, `dynamic` count **exceeds** the
 | nl | 7 | 10 |
 | fr | 7 | 12 |
 | it | 34 | 40 |
-| en | 7222 | 5223 (see note) |
 
-The count grows with lexicon size but adds extra entries beyond one-per-word.
-This is consistent with **n-gram / context records layered on the learned
-words** rather than a 1:1 word index. (For `en`, dynamic 5223 < lexicon 7222 —
-the dynamic model appears to hold only *adapted/used* contexts, not every
-learned word, which is an important structural distinction.)
+This is consistent with context/adaptation entries layered on learned words,
+but it is not proof of the body grammar. The earlier `en` figures
+(7222 lexicon / 5223 dynamic) are **stale**: the current `en` lexicon is
+138212 bytes and the strict parser stops at 1807 records with status
+`ambiguous`. No English lexicon total is available from the current parser.
 
-## Inferred (not confirmed): body structure
+## Body structure investigation (2026-12-16)
 
-* The body begins with a **variable per-file prefix** (11 bytes in is/nb/ru/
-  pl/ro/es/fr/nl/de/it/en) that differs by locale; it is not constant.
-* The recurring byte pattern `49 92 24 01` (`id 0x924924` + flag `0x01`) occurs
-  exactly `count-1` times in the small models (is 3, nb 4, ru 4, pl 4, ro 8,
-  it 40, en 4836) — strongly suggesting `0x924924` is a **sentinel/root id**
-  emitted as a separator or link marker.
-* Body entries are **variable length** (bodies are not divisible by any fixed
-  stride; 4-byte gaps between marker occurrences are multiples of 4 but vary).
-* A candidate entry shape `[3-byte id][1-byte flag][3-byte value]` appears in
-  the smallest models but does not generalise to the 1.4 MB English model and
-  an exhaustive grammar search over uniform shapes fails to consume the large
-  bodies exactly.
+Method: read-only local diagnostics over the 11 non-empty real models only
+(no synthetic data, no typing experiments, no words or body dumps emitted).
+All offsets below are relative to the start of the **body**, not the file.
 
-## Unknown / not recoverable with current evidence
+### Confirmed: body decomposition
 
-* Exact entry/record grammar for the body (id width, flag bits, value field,
-  child linkage). **No verified parser.**
-* Whether the body is a trie, a flat n-gram table, or a linked structure.
-* Word-ID mapping to lexicon records: no confirmed ID scheme linked `0x924924`
-  or other ids to lexicon offsets.
-* Per-context frequencies / prediction weights / n-gram text.
-* Whether any *personal* vocabulary exists outside the decoded lexicons: the
-  dynamic model's count tracking lexicon count (and exceeding it) suggests its
-  content is derived from the same learned words plus contexts; nothing in the
-  header indicates an independent word store. **Unverified.**
+For every populated model the body decomposes exactly as:
+
+```
+[ prefix: 3 x (entry_count + 1) bytes ]
+[ record area: sequence of records, total length divisible by 4 ]
+[ trailer: 9 bytes ]
+```
+
+`prefix_len = 3 * (entry_count + 1)` holds in **11/11** models. The record area
+ends exactly 9 bytes before EOF, and every record begins and ends on a 4-byte
+boundary within the record area. The 9-byte trailer's final **three bytes are
+zero in 11/11** models; the preceding six bytes vary per file.
+
+Structural measurements (no vocabulary):
+
+| model | count | marker records | body | prefix | record area | marker span lengths |
+|---|---:|---:|---:|---:|---:|---|
+| de | 10 | 10 | 210 | 33 | 168 | 12–36 |
+| en | 5258 | **4871** | 1495954 | 15777 | 1480168 | 12–97552 |
+| es | 9 | 9 | 259 | 30 | 220 | 12–44 |
+| fr | 12 | 12 | 192 | 39 | 144 | 12 |
+| is | 3 | 3 | 57 | 12 | 36 | 12 |
+| it | 40 | 40 | 1012 | 123 | 880 | 12–84 |
+| nb | 4 | 4 | 72 | 15 | 48 | 12 |
+| nl | 10 | 10 | 162 | 33 | 120 | 12 |
+| pl | 4 | 4 | 120 | 15 | 96 | 12–36 |
+| ro | 8 | 8 | 132 | 27 | 96 | 12 |
+| ru | 4 | 4 | 72 | 15 | 48 | 12 |
+
+### Confirmed: record boundary and length invariant
+
+* In the ten models `de/es/fr/is/it/nb/nl/pl/ro/ru`, the 4-byte sequence
+  `49 92 24 01` occurs **exactly entry_count times**, once at the start of each
+  record. The first occurrence begins exactly at `prefix_len`.
+* Every marker-delimited span satisfies `span_length = 12 + 4k` (`k >= 0`). In
+  the ten small models the spans are proven record boundaries; in `en` a span
+  may contain more than one unmarked record. In the small models most records
+  are exactly 12 bytes; longer records append whole 4-byte cells before the
+  next record.
+* The earlier claim that the pattern occurs `count-1` times is **contradicted**:
+  the observed counts are `count`, not `count-1`, for all ten matching models.
+
+### Confirmed: repeated unit byte order, and correction to the sentinel claim
+
+The repeated unit is exactly `49 92 24 01`.
+
+* It is **not** the byte encoding of `0x924924`: little-endian `24 92 49`,
+  big-endian `92 49 24`, and `00 92 49 24` each occur **0 times** in all 11
+  bodies.
+* The earlier “`0x924924` sentinel” label mixed up byte order and role. The unit
+  is a fixed record-start cell, not a separator between records: there is one
+  per record in 10/11 models and no additional copy at the end.
+* The English model is the exception: 4871 exact occurrences versus a declared
+  count of 5258 (387 fewer). The missing starts are spread throughout the
+  record area, not confined to a trailing section.
+
+### Confirmed: header cells and payload pairs
+
+The 12-byte record header can be read as three 4-byte cells; longer records add
+further 4-byte cells. Numeric observation:
+
+* Cell 0: fixed `49 92 24 01`.
+* Cell 1: low byte has the form `(nibble << 4) | code`, with code 1–3 observed
+  in every model; the upper 24 bits vary. In the English model the nibble takes
+  values 0–15.
+* Cell 2: low byte takes small values (0–20 in small models; 0–76 in English);
+  the upper 24 bits vary.
+* A record with zero trailing cells always has cell-1 high nibble `0`; records
+  with trailing cells usually have a non-zero nibble. The converse is not
+  universal (`it` has one-cell payloads with nibble 0).
+
+Trailing cells group into 8-byte pairs. In `de`, `es` and `pl` the pairing is
+complete, and the set relationship is exact:
+
+| model | payload pairs | first cell value in record-cell-1 value set | second cell value in record-cell-2 value set |
+|---|---:|---:|---:|
+| de | 6 | 6/6 | 6/6 |
+| es | 14 | 14/14 | 12/14 |
+| pl | 6 | 6/6 | 4/6 |
+
+In `it` the relationship is partial (33/46 and 23/46). The first pair cell is
+often (but not always) equal to the record's own cell-1 value (de 3/6, es
+10/14, pl 6/6). This strongly indicates that trailing cells are further
+key/value-like cells using the same encoding as the record's two variable
+fields, but their semantic role is **not confirmed**.
+
+### Confirmed: prefix is not a simple offset or plain hash table
+
+* The prefix is exactly `count + 1` cells of 3 bytes each.
+* Its 3-byte values do **not** match record-start offsets (absolute or
+  prefix-relative) in any small model; overlaps in `en` are consistent with
+  chance.
+* Its third byte per cell has a small alphabet: 2–5 distinct values in small
+  models and 6 in English, including `0` and `0xC0`. The first two bytes span
+  the full 16-bit range in the large model.
+* No tested standard hash matched: CRC32, Adler32, FNV-1a, MurmurHash3,
+  MD5/SHA-1/SHA-256 truncations (16- and 24-bit, both endiannesses) produced no
+  systematic overlap with prefix or record-cell values.
+* Prefix values are not positionally correlated with record cell-1/cell-2
+  fields.
+
+### Confirmed relationship with the lexicon
+
+The header count no longer has a single unambiguous relationship to the
+lexicon:
+
+* For ten models, marker-record count equals the declared count.
+* The `en` lexicon changed since the 2026-12-13 checkpoint (138212 bytes now).
+  The strict DynamicDictionary-9 parser currently stops at 1807 records with
+  status `ambiguous` and 104854 trailing bytes, so the English lexicon record
+  total is **not available** from the current parser. English dynamic-to-lexicon
+  comparison is therefore blocked; earlier 7222/5223 figures are stale.
+* No standard hash of decoded small-model lexicon words matched dynamic record
+  cells or prefix cells.
+
+### Inferred (not confirmed)
+
+* `en` may contain a second record type not starting with `49 92 24 01`, may
+  include non-emitted/deleted entries in the count, or may use a count semantic
+  that differs from literal record count. Evidence does not distinguish these.
+* The prefix is plausibly a compact index/hash table (3 bytes per entry, third
+  byte a type/length tag), but no indexing relationship is proven.
+* The 12-byte header may represent a key/value node: cell 1 a 24-bit key plus
+  4-bit class/level nibble, cell 2 a 24-bit value/link plus small tag. This is
+  a hypothesis; endianness and field roles are not confirmed.
+* A trailing-cell candidate modulo 3 (`tag 0x49` + background cell-1/cell-2
+  tags) matches exactly in the ten small models but yields 5034 candidates in
+  `en` with 163 false positives — insufficient to recover 5258 records.
+
+### Unknown / unresolved
+
+* Location and encoding of the 387 record starts missing from the `en` marker
+  scan.
+* Exact meaning of prefix cells, cell-1 nibble, cell-2 low byte, and the
+  9-byte trailer.
+* Whether the record area is a hash map, trie/edge list, n-gram table, or a
+  hybrid. The pair relationship suggests key/value or parent/child edges, but
+  no root, ordering, or traversal rule is verified.
+* Word-ID mapping to lexicon records; no hash or offset scheme was found.
+* Per-context frequencies, weights, n-gram text, and any personal vocabulary
+  outside the decoded lexicons.
+* The `en` lexicon parser ambiguity is a separate blocker that must be resolved
+  before any large-model semantic comparison.
 
 ## Word frequencies / weights / n-grams
 
@@ -120,9 +243,21 @@ verified parser".
 
 ## Evidence commands (local, structural)
 
-* Header decode over all 15 models — `size@12==len`, `count@16==@20`: holds
-  for all.
-* `49 92 24 01` occurrence count vs header count: `count-1` for populated
-  small models.
-* Body divisibility: not divisible by 7/8/9 (it: 1012 bytes) → variable length.
-* Exhaustive uniform-grammar search: no candidate consumes `en` (1.49 MB body).
+All checks were run locally over the 11 populated real models; diagnostics
+printed aggregates only and were deleted after the investigation.
+
+* Header decode: `size@12 == len(file)` and `count@16 == count@20` in 26/26.
+* Body split: `prefix_len == 3 * (count + 1)` in 11/11; `body_end - 9` equals
+  the end of the last record in 11/11.
+* Record length: `(length - 12) % 4 == 0` for every marker-delimited record.
+* Marker occurrence: `49 92 24 01` count equals header count in 10/11 models;
+  `en` is 4871 vs 5258. The `count-1` claim is retracted.
+* Byte order: `24 92 49`, `92 49 24` and `00 92 49 24` occur 0 times in all
+  11 bodies; the repeated unit is only `49 92 24 01`.
+* Payload pairing: complete 8-byte pairing in de/es/pl; first values drawn
+  from the record cell-1 value set 6/6, 14/14, 6/6; second values from the
+  cell-2 set 6/6, 12/14, 4/6.
+* Prefix: no offset match and no standard CRC/Adler/FNV/Murmur/MD5/SHA
+  truncation match against record or prefix values.
+* Spatial check: `en` marker starts are distributed across all deciles of the
+  record area, ruling out one large marker-free trailing section.
