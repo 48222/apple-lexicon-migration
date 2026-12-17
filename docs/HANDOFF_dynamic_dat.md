@@ -1,14 +1,15 @@
 # Handoff — dynamic.dat (body structurally mapped, semantics still open)
 
-**Updated:** 2026-12-16 · **Repo:** `~/PycharmProjects/apple-lexicon-migration`
+**Updated:** 2026-12-17 · **Repo:** `~/PycharmProjects/apple-lexicon-migration`
 **Branch:** `main` · working tree committed locally after this stage.
 
 ---
 
 ## Copy-paste prompt for next session
 
-> Continue `dynamic.dat` research. Read `docs/HANDOFF_dynamic_dat.md` and
-> `docs/formats/dynamic_dat.md` first. The strict header parser is wired into
+> Continue `dynamic.dat` research. Read `docs/HANDOFF_dynamic_dat.md`,
+> `docs/formats/dynamic_dat.md` and
+> `docs/formats/apple_native_implementation.md` first. The strict header parser is wired into
 > `discover`/`inspect` and covered by synthetic tests; `dynamic.dat` is a
 > research target that must never block vocabulary export. Do **not** write a
 > body parser until the grammar is verified against real data. Keep confirmed /
@@ -59,6 +60,37 @@ Read `docs/formats/dynamic_dat.md` for the full evidence tables. Confirmed:
 - Trailer length is 9; its last three bytes are zero in 11/11.
 - No prefix-offset or standard-hash relationship was found.
 
+## DONE (2026-12-17 native implementation investigation)
+
+Read `docs/formats/apple_native_implementation.md` for evidence and limitations.
+Confirmed:
+
+- `LanguageModeling.framework` owns dynamic model state and token IDs;
+  `Lexicon.framework` owns `LXLexicon` serialization; `KeyboardServices`
+  manages `dynamic.dat` path/size/date; `TextInputCore` integrates the
+  dictionaries.
+- Native LM token IDs are 32-bit; the dynamic range is high-bit marked
+  (`0x80000000`). `TITokenID` is two 32-bit fields. The 16-bit prefix value is
+  therefore not an LM token ID.
+- Montreal conversion maps 32-bit token IDs to 32-bit Montreal IDs;
+  `LMCreateMontrealIDsFromLMTokenIDSequence` does not generate the prefix.
+- `LMVocabularyGetClassForTokenID` is a map/table lookup; no 16-bit vocabulary
+  ID/hash generator is exported.
+- `LXLexiconWrite`/`LXLexiconSerializedSize` are virtual-dispatch wrappers;
+  token IDs are stored/read as 32-bit in `LXEntry`.
+- The installed bundle metadata maps resource `dynamic` (Type 3) to
+  `dynamic.dat`, `dynamic-lexicon` (Type 36) to `dynamic-lexicon.dat`, `tags`
+  (8) and `meta` (9). This is consistent across 25/27 local bundles.
+- Internal classes `LM::DynamicData`, `LM::DynamicLanguageModel`,
+  `LM::DynamicLanguageModelMetadata`, `LM::DynamicLexiconImpl` and
+  `LM::LegacyDynamicLexicon`, plus the `DynamicData` resource key and
+  "dynamic resource serialization failed" error strings, identify the
+  serialization layer. Exact `dynamic.dat` grammar remains unresolved.
+- No native `0xC0` class constant or symbol was found. Data-level density
+  suggests `0xC0` is allocated/range-local rather than hash-like, but that is
+  not confirmed natively.
+- No Apple binary or disassembly was committed; no private API was invoked.
+
 ## OPEN (next research)
 
 1. The 387 discrepancy is **not yet a located record set**. Current evidence:
@@ -76,8 +108,10 @@ Read `docs/formats/dynamic_dat.md` for the full evidence tables. Confirmed:
    in `en`. Rejected as individual mappings: lexicon ordinals, offsets, counts,
    timestamps, lengths and exact standard word hashes. The `0xC0` Adler-like
    overlap is collision-ambiguous (191 unique vs 580 ambiguous matches).
-   Still unresolved: individual `u16 value → lexicon record` mapping and the
-   sentinel meaning.
+   Native evidence now also rejects equality with LM token IDs (32-bit,
+   high-bit dynamic range), Montreal IDs (32-bit conversion) and
+   `LMLexiconCursorHash` (64-bit path hash). Still unresolved: individual
+   `u16 value → lexicon record` mapping and the sentinel meaning.
 3. Decode the two 4-byte record cells and the 8-byte payload pairs; establish
    whether they are hash-map entries, trie edges, or n-gram context links.
 4. ~~Resolve the `en` lexicon parser ambiguity.~~ **Done 2026-12-16:** the
@@ -85,6 +119,11 @@ Read `docs/formats/dynamic_dat.md` for the full evidence tables. Confirmed:
    reserialises byte-for-byte.
 5. No body parser until these are verified. No word/ID mapping, frequencies,
    weights or n-grams are recovered today.
+6. Native implementation follow-up: recover the concrete `LexiconImpl` and
+   `LM::DynamicData` serializer boundaries without publishing Apple code.
+   Determine whether `TITokenID`'s two 32-bit fields relate to the 24-bit
+   prefix values, and test the allocated-ID interpretation of `0xC0` against
+   insertion order and dynamic token-ID limits using aggregate-only output.
 
 ## Rules reminder
 

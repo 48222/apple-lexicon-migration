@@ -5,6 +5,11 @@ No body parser is implemented; the file is classified and header-decoded
 only. Investigated 2026-12-13 from the owner's real models (no synthetic
 data, no typing experiments). No vocabulary or personal paths are recorded.
 
+Native framework ownership, token-ID semantics and the reachable serialization
+layers are documented separately in
+[`apple_native_implementation.md`](apple_native_implementation.md). That note
+also records which identifier hypotheses the native code refutes.
+
 ## Implementation status (2026-12-16)
 
 * `parsers/dynamic_dat.py` remains **header-only** and strict: it validates
