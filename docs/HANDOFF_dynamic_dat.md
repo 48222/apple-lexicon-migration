@@ -89,7 +89,35 @@ Confirmed:
 - No native `0xC0` class constant or symbol was found. Data-level density
   suggests `0xC0` is allocated/range-local rather than hash-like, but that is
   not confirmed natively.
-- No Apple binary or disassembly was committed; no private API was invoked.
+- No Apple binary or disassembly was committed; no private API was invoked in
+  that binary-analysis stage.
+
+## DONE (2026-12-17 dump/load API validation)
+
+Read `docs/formats/lm_dump_api.md`. Confirmed against a private model copy:
+
+- `LMLanguageModelCreate(CFDictionaryRef)` is a single-argument factory;
+  `locale` is required and `customDynamicResourceDirectory` selects the parent
+  directory containing `<locale>-dynamic.lm`.
+- A private model copy loads independently of the keyboard; the returned
+  bundle path was verified to stay inside the private parent.
+- `LMLanguageModelCopyDynamicModelBundlePath` returns an owned `CFStringRef`.
+- `LMLanguageModelCreateStringForTokenID(model, uint32_t)` returns an owned
+  `CFStringRef`.
+- `LMLanguageModelDumpDynamicData(model, CFURLRef directory, NULL)` writes
+  `lexicon.plist`, `model.txt`, `tags.plist` and `cache.txt`. The directory
+  argument must be a file `CFURLRef`; strings and non-null third arguments were
+  rejected after isolated crashes and are not used.
+- No reset, flush or prune API was called.
+- The dump exposes:
+  * 7,254 lexicon entries keyed by actual words/phrases;
+  * per-entry `ID`, `flags`, `penaltyCount`, `timestamp`, `usageCount`;
+  * 165,472 weighted n-gram lines with 1–5 tokens;
+  * only an empty `Recipients` tag dictionary in this snapshot.
+- All 7,254 token IDs resolved through
+  `LMLanguageModelCreateStringForTokenID` and matched their plist keys exactly.
+- `tools/lm_dump_probe.py` is the aggregate-only local utility. Raw outputs
+  were deleted after aggregate review and never entered the repository.
 
 ## OPEN (next research)
 
@@ -117,13 +145,17 @@ Confirmed:
 4. ~~Resolve the `en` lexicon parser ambiguity.~~ **Done 2026-12-16:** the
    reserved field is `[00 00][flag]`; `en` now parses all 7254 records and
    reserialises byte-for-byte.
-5. No body parser until these are verified. No word/ID mapping, frequencies,
-   weights or n-grams are recovered today.
+5. No on-disk body parser until these are verified. The separate native dump
+   API now exposes token IDs, vocabulary, counts, weights and n-grams from a
+   loaded private model; that does not decode the `dynamic.dat` body grammar.
 6. Native implementation follow-up: recover the concrete `LexiconImpl` and
    `LM::DynamicData` serializer boundaries without publishing Apple code.
    Determine whether `TITokenID`'s two 32-bit fields relate to the 24-bit
    prefix values, and test the allocated-ID interpretation of `0xC0` against
    insertion order and dynamic token-ID limits using aggregate-only output.
+7. Resolve the opaque third argument of `LMLanguageModelDumpDynamicData`.
+   Only `NULL` is validated; do not call non-null variants until their type is
+   proven from the implementation.
 
 ## Rules reminder
 

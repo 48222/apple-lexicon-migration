@@ -236,6 +236,10 @@ symbol. Exact serialization grammar remains unresolved.
 * The `en` 387-entry count difference and the exact `dynamic.dat` body grammar
   remain unresolved.
 
+The dump/load API was subsequently validated against a private model copy; see
+[`lm_dump_api.md`](lm_dump_api.md) for the established signatures, documented
+dump contents and aggregate-only utility.
+
 ## Recommended next research
 
 1. Recover the concrete `LexiconImpl` and dynamic-data serializer boundaries
