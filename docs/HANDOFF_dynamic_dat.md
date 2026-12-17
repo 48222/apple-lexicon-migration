@@ -67,8 +67,13 @@ Read `docs/formats/dynamic_dat.md` for the full evidence tables. Confirmed:
    Best-supported interpretation: the header count is an index-entry count;
    the 387 identities remain unresolved. See the count-discrepancy section in
    `docs/formats/dynamic_dat.md`.
-2. Decode the prefix cells (3 bytes each; third byte has a small alphabet,
-   including `0` and `0xC0`) and prove whether they are indexes/hashes.
+2. Prefix cells are now structurally characterised: `3 × (count+1)` bytes =
+   unique `[u16 value][u8 code]` entries plus one small sentinel. Little-endian
+   byte order is confirmed against body values; order is unsorted and not
+   `hash mod n`. Code `0xC0` carries small unique integer IDs; other code
+   meanings and the sentinel remain open. Still unresolved: the exact mapping
+   from prefix entries to body records/values and why `en` shares 75% of its
+   24-bit prefix values with body cell values while six small models share none.
 3. Decode the two 4-byte record cells and the 8-byte payload pairs; establish
    whether they are hash-map entries, trie edges, or n-gram context links.
 4. ~~Resolve the `en` lexicon parser ambiguity.~~ **Done 2026-12-16:** the

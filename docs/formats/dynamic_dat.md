@@ -248,13 +248,81 @@ Rejected or unsupported explanations:
 * No structural category count within ±25 of 387 emerged from span length,
   cell-1 tag/nibble, cell-2 tag, or payload-pair tags.
 
+### Prefix-cell investigation (2026-12-16)
+
+Recalculated across all 11 populated models using the current files.
+
+Confirmed structure:
+
+* Prefix length is `3 × (count + 1)`: **count unique data entries plus one final
+  sentinel-like entry**, in 11/11 models.
+* Every non-sentinel entry contains a full 24-bit value that is unique within
+  its file. No non-sentinel duplicates were found in any model.
+* The final sentinel entry is always a small value and always has code byte
+  `0x00` (values observed: `0x000003`, `0x000004`, `0x000005`, `0x000017`).
+* Byte order is confirmed as little-endian `b0 b1 b2` against body values: for
+  `en`, this permutation matches 3949 prefix values to body cell values, versus
+  1985 or fewer for every other byte permutation. The same ordering wins in
+  every small model where any overlap exists.
+* The natural split is `[u16 value][u8 code]`:
+  * the 16-bit field is full-range and looks randomly distributed;
+  * the code byte has a small alphabet per model.
+* Code alphabets observed: `{0,1,2,3,4,0xC0}` in `en`; small models use subsets
+  such as `{0,4}`, `{0,9,0xC0}`, `{0,2,3}`, or `{0,2,3,6,0xC0}`.
+* Code `0xC0` is qualitatively different: its 16-bit values are **small unique
+  integers**, not random hashes (`en`: 1010 entries spanning 1..1579, 734
+  consecutive-gap-1 steps; `it`: 10 entries spanning 1..20; `de`: 1,2;
+  `nl`: 1). Other codes carry full-range 16-bit values.
+* Prefix order is **not sorted**: monotonic fraction is about 0.44–0.67 for
+  small models and 0.508 for `en`; low16 monotonic fraction is also ≈0.50.
+  Prefix order is effectively uncorrelated with body occurrence order
+  (`en` 0.505) and marker-record ordinal (0.506).
+* The prefix is **not a simple open-addressed table**: testing
+  `index == hash mod n`, with 0/1/2 probe displacements, yielded essentially
+  no slot matches across all 11 models.
+* Collision behaviour is consistent with random 16-bit draws: `en` has 5089
+  distinct 16-bit fields out of 5258 entries (random expectation ≈5047), while
+  all 24-bit values remain unique.
+
+Relationship to body values:
+
+* `en`: 3949/5258 (75.1%) of prefix 24-bit values occur somewhere among body
+  cell values, versus a chance expectation of about 32. Matches occur
+  predominantly in payload cells (59667 occurrences) and record cell-2
+  positions (3857), with only 16 in header cell-1 positions.
+* The ten small models show little or no exact 24-bit overlap: `fr`, `is`,
+  `nb`, `nl`, `ro`, `ru` have 0 matched entries; `de` 3/10, `es` 5/9,
+  `it` 12/40, `pl` 3/4. Thus a direct shared identifier table is **not**
+  universal.
+* Prefix values are not offsets: they do not match record starts, cell indices,
+  or marker ordinals under the tested transformations.
+* The 8-bit code does not equal the tag byte of matched body cells
+  systematically, nor does it match record header properties.
+
+Interpretation:
+
+The most coherent confirmed model is:
+
+```text
+prefix = [ count unique 24-bit entries ][ 1 small sentinel ]
+entry  = [ u16 value ][ u8 code ]        (little-endian 24-bit value)
+```
+
+This looks like a compact identifier/key table with an 8-bit class or flag
+field, not a sorted array, not a direct offset table, and not a trivial
+open-addressed hash table. The `0xC0` class behaves as a separate small-integer
+ID space. The meaning of the other code values and the sentinel remains
+unknown.
+
 ### Competing hypotheses for the discrepancy
 
 1. **Index-entry interpretation (best supported):** the declared count is the
    number of prefix/index entries (non-sentinel prefix cells), not a literal
    count of top-level marker records. This fits `count = prefix_cells - 1`
    exactly in all 11 models; `en` is simply the only model where several index
-   entries do not correspond to a marked top-level record.
+   entries do not correspond to a marked top-level record. The prefix itself is
+   confirmed as a unique-entry table with one sentinel, but the mapping from
+   entries to body records is not proven.
 2. **Alternative record type (unresolved):** the 387 may be records whose start
    cell is not `49 92 24 01`, embedded among payload cells. The extra `0x49`
    payload variants are candidates, but no boundary grammar identifies exactly
