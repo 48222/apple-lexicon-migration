@@ -51,8 +51,8 @@ Read `docs/formats/dynamic_dat.md` for the full evidence tables. Confirmed:
 - Every marker-delimited record has length `12 + 4k`; first marker is exactly
   at `prefix_len`.
 - `49 92 24 01` occurs once per record (header count) in 10/11 models. It is
-  **not** the byte encoding of `0x924924` and not a separator. `en` has 4871
-  markers vs 5258 count.
+  **not** the byte encoding of `0x924924` and not a separator. `en` has 4873
+  markers vs 5260 count.
 - Records contain three 4-byte cells; trailing cells group into 8-byte pairs.
   In de/es/pl, first pair values lie in the record cell-1 value set and second
   values in the cell-2 set.
@@ -67,17 +67,21 @@ Read `docs/formats/dynamic_dat.md` for the full evidence tables. Confirmed:
    Best-supported interpretation: the header count is an index-entry count;
    the 387 identities remain unresolved. See the count-discrepancy section in
    `docs/formats/dynamic_dat.md`.
-2. Prefix cells are now structurally characterised: `3 × (count+1)` bytes =
+2. Prefix cells are structurally characterised: `3 × (count+1)` bytes =
    unique `[u16 value][u8 code]` entries plus one small sentinel. Little-endian
    byte order is confirmed against body values; order is unsorted and not
-   `hash mod n`. Code `0xC0` carries small unique integer IDs; other code
-   meanings and the sentinel remain open. Still unresolved: the exact mapping
-   from prefix entries to body records/values and why `en` shares 75% of its
-   24-bit prefix values with body cell values while six small models share none.
+   `hash mod n`. **Confirmed 2026-12-17:** prefix code populations match
+   DynamicDictionary-9 record flag populations exactly for every non-zero class
+   in the ten small models, and use the same alphabet at ~72.5% class coverage
+   in `en`. Rejected as individual mappings: lexicon ordinals, offsets, counts,
+   timestamps, lengths and exact standard word hashes. The `0xC0` Adler-like
+   overlap is collision-ambiguous (191 unique vs 580 ambiguous matches).
+   Still unresolved: individual `u16 value → lexicon record` mapping and the
+   sentinel meaning.
 3. Decode the two 4-byte record cells and the 8-byte payload pairs; establish
    whether they are hash-map entries, trie edges, or n-gram context links.
 4. ~~Resolve the `en` lexicon parser ambiguity.~~ **Done 2026-12-16:** the
-   reserved field is `[00 00][flag]`; `en` now parses all 7252 records and
+   reserved field is `[00 00][flag]`; `en` now parses all 7254 records and
    reserialises byte-for-byte.
 5. No body parser until these are verified. No word/ID mapping, frequencies,
    weights or n-grams are recovered today.

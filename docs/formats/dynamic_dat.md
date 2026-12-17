@@ -50,7 +50,7 @@ All populated models share one header layout:
 
 Empty models in the current scan are exactly 24 bytes with count 0 and no
 body. Populated counts at this checkpoint: is 3, nb/ru/pl 4, ro 8, es 9, fr 12,
-nl/de 10, it 40, **en 5258**.
+nl/de 10, it 40, **en 5260**.
 
 ## Lexicon relationship (small models only)
 
@@ -71,8 +71,8 @@ For the ten small populated models, the dynamic count exceeds the
 This is consistent with context/adaptation entries layered on learned words,
 but it is not proof of the body grammar. The earlier `en` figures
 (7222 lexicon / 5223 dynamic) are **stale**: the current `en` lexicon is
-138212 bytes, parses completely as **7252 records**, and the current
-`dynamic.dat` count is **5258** (fewer than the lexicon, unlike the small
+138249 bytes, parses completely as **7254 records**, and the current
+`dynamic.dat` count is **5260** (fewer than the lexicon, unlike the small
 models).
 
 ## Body structure investigation (2026-12-16)
@@ -101,7 +101,7 @@ Structural measurements (no vocabulary):
 | model | count | marker records | body | prefix | record area | marker span lengths |
 |---|---:|---:|---:|---:|---:|---|
 | de | 10 | 10 | 210 | 33 | 168 | 12–36 |
-| en | 5258 | **4871** | 1495954 | 15777 | 1480168 | 12–97552 |
+| en | 5260 | **4873** | 1496540 | 15783 | 1480748 | 12–97620 |
 | es | 9 | 9 | 259 | 30 | 220 | 12–44 |
 | fr | 12 | 12 | 192 | 39 | 144 | 12 |
 | is | 3 | 3 | 57 | 12 | 36 | 12 |
@@ -135,8 +135,8 @@ The repeated unit is exactly `49 92 24 01`.
 * The earlier “`0x924924` sentinel” label mixed up byte order and role. The unit
   is a fixed record-start cell, not a separator between records: there is one
   per record in 10/11 models and no additional copy at the end.
-* The English model is the exception: 4871 exact occurrences versus a declared
-  count of 5258 (387 fewer). The 387 are not a separate marker-free trailing
+* The English model is the exception: 4873 exact occurrences versus a declared
+  count of 5260 (387 fewer). The 387 are not a separate marker-free trailing
   section; their interpretation is analysed in the count-discrepancy section.
 
 ### Confirmed: header cells and payload pairs
@@ -190,9 +190,9 @@ The header count no longer has a single unambiguous relationship to the
 lexicon:
 
 * For ten models, marker-record count equals the declared count.
-* The `en` lexicon changed since the 2026-12-13 checkpoint (138212 bytes now)
-  and parses completely as **7252 records** after the 2026-12-16 reserved-flag
-  fix. The current `en` dynamic count is **5258**, i.e. fewer than the lexicon;
+* The `en` lexicon changed since the 2026-12-13 checkpoint (138249 bytes now)
+  and parses completely as **7254 records** after the 2026-12-16 reserved-flag
+  fix. The current `en` dynamic count is **5260**, i.e. fewer than the lexicon;
   the earlier 7222/5223 figures are stale.
 * No standard hash of decoded lexicon words matched dynamic record cells or
   prefix cells.
@@ -204,7 +204,7 @@ Recalculated from the current files (no historical counts):
 | model | declared count | exact markers | difference | prefix entries | last prefix value |
 |---|---:|---:|---:|---:|---:|
 | de | 10 | 10 | 0 | 11 | 0x000003 |
-| en | 5258 | 4871 | **387** | 5259 | 0x000017 |
+| en | 5260 | 4873 | **387** | 5261 | 0x000017 |
 | es | 9 | 9 | 0 | 10 | 0x000005 |
 | fr | 12 | 12 | 0 | 13 | 0x000003 |
 | is | 3 | 3 | 0 | 4 | 0x000003 |
@@ -217,7 +217,7 @@ Recalculated from the current files (no historical counts):
 
 Confirmed observations:
 
-* The discrepancy exists **only in `en`**: 5258 declared vs 4871 exact
+* The discrepancy exists **only in `en`**: 5260 declared vs 4873 exact
   `49 92 24 01` starts. All ten small models have difference 0.
 * `en` record area: 370042 4-byte cells; 355429 cells are not part of the
   three-cell header of a marked record.
@@ -234,9 +234,9 @@ Confirmed observations:
 * The declared count equals `prefix_cells - 1` in **11/11** models. The final
   prefix cell is small and sentinel-like (0x000003–0x000017).
 * In `en`, the final prefix value `0x000017` also occurs earlier at index 2757;
-  therefore distinct prefix values = **5258**, exactly the declared count.
-* Prefix values are strongly related to the body value space: 3949/5258
-  (75.1%) of `en` prefix values also occur as 24-bit cell values somewhere in
+  therefore distinct prefix values = **5260**, exactly the declared count.
+* Prefix values are strongly related to the body value space: 3960/5260
+  (75.3%) of `en` prefix values also occur as 24-bit cell values somewhere in
   the body, far above chance for a 24-bit space.
 
 Rejected or unsupported explanations:
@@ -261,8 +261,8 @@ Confirmed structure:
 * The final sentinel entry is always a small value and always has code byte
   `0x00` (values observed: `0x000003`, `0x000004`, `0x000005`, `0x000017`).
 * Byte order is confirmed as little-endian `b0 b1 b2` against body values: for
-  `en`, this permutation matches 3949 prefix values to body cell values, versus
-  1985 or fewer for every other byte permutation. The same ordering wins in
+  `en`, this permutation matches 3960 prefix values to body cell values, versus
+  fewer than 2000 for every other byte permutation. The same ordering wins in
   every small model where any overlap exists.
 * The natural split is `[u16 value][u8 code]`:
   * the 16-bit field is full-range and looks randomly distributed;
@@ -274,22 +274,22 @@ Confirmed structure:
   consecutive-gap-1 steps; `it`: 10 entries spanning 1..20; `de`: 1,2;
   `nl`: 1). Other codes carry full-range 16-bit values.
 * Prefix order is **not sorted**: monotonic fraction is about 0.44–0.67 for
-  small models and 0.508 for `en`; low16 monotonic fraction is also ≈0.50.
+  small models and ≈0.51 for `en`; low16 monotonic fraction is also ≈0.50.
   Prefix order is effectively uncorrelated with body occurrence order
-  (`en` 0.505) and marker-record ordinal (0.506).
+  (`en` 0.503) and marker-record ordinal (0.504).
 * The prefix is **not a simple open-addressed table**: testing
   `index == hash mod n`, with 0/1/2 probe displacements, yielded essentially
   no slot matches across all 11 models.
-* Collision behaviour is consistent with random 16-bit draws: `en` has 5089
-  distinct 16-bit fields out of 5258 entries (random expectation ≈5047), while
+* Collision behaviour is consistent with random 16-bit draws: `en` has 5091
+  distinct 16-bit fields out of 5260 entries (random expectation ≈5049), while
   all 24-bit values remain unique.
 
 Relationship to body values:
 
-* `en`: 3949/5258 (75.1%) of prefix 24-bit values occur somewhere among body
+* `en`: 3960/5260 (75.3%) of prefix 24-bit values occur somewhere among body
   cell values, versus a chance expectation of about 32. Matches occur
-  predominantly in payload cells (59667 occurrences) and record cell-2
-  positions (3857), with only 16 in header cell-1 positions.
+  predominantly in payload cells (58847 occurrences) and record cell-2
+  positions (3859), with only 1 in a header cell-1 position.
 * The ten small models show little or no exact 24-bit overlap: `fr`, `is`,
   `nb`, `nl`, `ro`, `ru` have 0 matched entries; `de` 3/10, `es` 5/9,
   `it` 12/40, `pl` 3/4. Thus a direct shared identifier table is **not**
@@ -314,6 +314,100 @@ open-addressed hash table. The `0xC0` class behaves as a separate small-integer
 ID space. The meaning of the other code values and the sentinel remains
 unknown.
 
+### Prefix identifiers vs lexicon records (2026-12-17)
+
+This investigation used the current live files: the English lexicon is now
+**138249 bytes / 7254 records**, and English `dynamic.dat` is **5260 entries /
+4873 markers** (difference still **387**).
+
+#### Confirmed: class populations match lexicon flag classes
+
+For the ten small populated models, every **non-zero** prefix code population
+equals the corresponding DynamicDictionary-9 record flag population exactly:
+
+| model | prefix code counts | lexicon flag counts | code-0 delta |
+|---|---|---|---|
+| de | 0x09×4, 0xc0×2 | 0x09×4, 0xc0×2 | +4 |
+| es | 0x06×1 | 0x06×1 | +3 |
+| fr | 0x04×7 | 0x04×7 | +5 |
+| is | 0x02×1 | 0x02×1 | +2 |
+| it | 0x02×2, 0x03×1, 0x06×1, 0xc0×10 | identical | +6 |
+| nb | 0x02×1, 0x03×1 | identical | +2 |
+| nl | 0x03×5, 0x06×1, 0xc0×1 | identical | +3 |
+| pl | 0x03×2 | identical | +2 |
+| ro | 0x02×2, 0x07×1, 0x08×1, 0x09×1 | identical | +2 |
+| ru | 0x03×1, 0x05×1 | identical | +2 |
+
+English uses the same code alphabet as its lexicon flag codes
+`{0x00,0x01,0x02,0x03,0x04,0xC0}`, but is a strict subset in every class:
+
+| code | prefix entries | lexicon records | coverage |
+|---|---:|---:|---:|
+| 0x00 | 3312 | 4511 | 73.4% |
+| 0x01 | 782 | 1108 | 70.6% |
+| 0x02 | 122 | 167 | 73.1% |
+| 0x03 | 4 | 14 | 28.6% |
+| 0x04 | 30 | 50 | 60.0% |
+| 0xC0 | 1010 | 1404 | 71.9% |
+| total | 5260 | 7254 | 72.5% |
+
+This is strong evidence that **prefix codes select lexicon record classes**.
+It does not by itself identify which individual lexicon record each 16-bit
+value belongs to.
+
+#### Rejected: `0xC0` values as lexicon ordinals
+
+`0xC0` values are unique small integers in the lexicon ordinal range
+(`en`: 1..1579), but interpreting them as 0-based or 1-based ordinals does not
+select a coherent record class. For `en`, the 1010 selected records included:
+
+* dated: 187 observed vs ≈195 expected if random;
+* `c0`-prefixed: 314 observed vs ≈865 expected;
+* no stable flag/count/timestamp/word-length signature across models.
+
+Ordinal interpretation is therefore **not supported**.
+
+#### Rejected: exact standard word hashes
+
+Standard hashes of corresponding-class lexicon words were tested under raw,
+NUL-terminated, lower-case, case-folded, UTF-16LE, and length-prefixed forms:
+CRC32 low/high, Adler32 low/high, FNV-1a, MurmurHash3, and MD5/SHA-1/SHA-256
+truncations. No class achieved exact coverage. Best per-class coverage was
+generally below 8%, apart from a checksum-like `0xC0` overlap:
+
+* `0xC0` values vs Adler-32 low16 over **all** lexicon words:
+  771/1010 (76.3%) matched, versus ≈18 expected by chance.
+* However only **191** matches were unique to one word; **580** were ambiguous
+  (checksum collisions). Adler low16 is essentially a small byte-sum for short
+  words, matching the small `0xC0` value range but not identifying a word.
+* The same test did not reproduce for the other code classes.
+
+Exact standard-hash mapping is therefore **rejected**. The `0xC0` overlap is
+consistent with a checksum-like or small-integer identifier, not a unique
+word hash.
+
+#### Rejected: offsets, counts, timestamps, lengths
+
+After correcting expected coincidental matches to the actual value range:
+
+* `offset`, `offset//d` (d = 1..64), `offset >> s`, low16 offsets: no
+  consistent excess.
+* record count, timestamp low/high 16, word byte/char length, record length:
+  no consistent class-wide match.
+* An initial `offset//12` signal disappeared once expected overlap was computed
+  over the actual small `0xC0` range; it was a range artifact.
+
+#### Current mapping status
+
+* **Confirmed:** prefix code classes correspond to lexicon record flag classes
+  in all ten small models (exact nonzero counts) and to a 72.5% subset of those
+  classes in `en`.
+* **Rejected:** direct ordinals, offsets, counts, timestamps, word lengths, and
+  exact standard word hashes.
+* **Unresolved:** the individual 16-bit values. They may be Apple-specific
+  hashes, insertion IDs, checksum-like values, or IDs over context strings that
+  are not present in the lexicon. No proposed mapping is implemented.
+
 ### Competing hypotheses for the discrepancy
 
 1. **Index-entry interpretation (best supported):** the declared count is the
@@ -336,12 +430,17 @@ unknown.
 * The prefix is most plausibly a compact index/hash table (3 bytes per entry,
   final cell sentinel-like, third byte a type/length tag). The declared count
   behaves like its entry count, but the indexing function is unproven.
+* Prefix code populations match DynamicDictionary-9 record flag populations:
+  exact for every non-zero class in the ten small models, and the same alphabet
+  with ~72.5% class coverage in `en`. This strongly indicates that prefix codes
+  select lexicon record classes, while leaving the individual 16-bit identifier
+  mapping unresolved.
 * The 12-byte header may represent a key/value node: cell 1 a 24-bit key plus
   4-bit class/level nibble, cell 2 a 24-bit value/link plus small tag. This is
   a hypothesis; endianness and field roles are not confirmed.
 * A trailing-cell candidate modulo 3 (`tag 0x49` + background cell-1/cell-2
   tags) matches exactly in the ten small models but yields 5034 candidates in
-  `en` with 163 false positives — insufficient to recover 5258 records.
+  `en` with 163 false positives — insufficient to recover 5260 records.
 
 ### Unknown / unresolved
 
@@ -354,11 +453,12 @@ unknown.
 * Whether the record area is a hash map, trie/edge list, n-gram table, or a
   hybrid. The pair relationship suggests key/value or parent/child edges, but
   no root, ordering, or traversal rule is verified.
-* Word-ID mapping to lexicon records; no hash or offset scheme was found.
+* Individual 16-bit prefix value → lexicon record mapping. Class-level mapping
+  is supported, but ordinals, offsets, counts, timestamps, lengths and exact
+  standard word hashes are rejected; the `0xC0` Adler-like overlap is
+  collision-ambiguous.
 * Per-context frequencies, weights, n-gram text, and any personal vocabulary
   outside the decoded lexicons.
-* The `en` lexicon parser ambiguity is a separate blocker that must be resolved
-  before any large-model semantic comparison.
 
 ## Word frequencies / weights / n-grams
 
@@ -385,7 +485,7 @@ printed aggregates only and were deleted after the investigation.
   the end of the last record in 11/11.
 * Record length: `(length - 12) % 4 == 0` for every marker-delimited record.
 * Marker occurrence: `49 92 24 01` count equals header count in 10/11 models;
-  `en` is 4871 vs 5258. The `count-1` claim is retracted.
+  `en` is 4873 vs 5260. The `count-1` claim is retracted.
 * Byte order: `24 92 49`, `92 49 24` and `00 92 49 24` occur 0 times in all
   11 bodies; the repeated unit is only `49 92 24 01`.
 * Payload pairing: complete 8-byte pairing in de/es/pl; first values drawn
