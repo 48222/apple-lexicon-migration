@@ -149,6 +149,9 @@ The associated API does resolve IDs to actual words:
   corresponding plist key.
 * No word was printed or committed during validation.
 
+This was subsequently extended to all 11 populated models; see
+[`native_extraction_validation.md`](native_extraction_validation.md).
+
 ## Research utility
 
 `tools/lm_dump_probe.py`:

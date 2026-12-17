@@ -119,6 +119,26 @@ Read `docs/formats/lm_dump_api.md`. Confirmed against a private model copy:
 - `tools/lm_dump_probe.py` is the aggregate-only local utility. Raw outputs
   were deleted after aggregate review and never entered the repository.
 
+## DONE (2026-12-17 11-model extraction validation)
+
+Read `docs/formats/native_extraction_validation.md`. Confirmed:
+
+- All 11 populated models loaded and dumped successfully from private copies.
+- Native and binary lexicon counts and word sets matched exactly in 11/11.
+- 7,327/7,327 token IDs resolved to their native lexicon keys exactly.
+- 165,660 n-grams were extracted; token counts 0–5 and class values 0/64/128
+  were preserved without interpretation.
+- Native usage counts matched the binary count field except for 159 English
+  entries.
+- Native `flags` were all 0 and do not reproduce the binary reserved flags
+  (28 English records have flag 1).
+- Native timestamps are present for all entries but are not interchangeable
+  with the binary timestamp representation.
+- A complete private JSONL extraction (`vocabulary.jsonl`, `ngrams.jsonl`,
+  `summary.json`, `schema.json`) was written outside the repository. Raw model
+  copies and raw dumps were deleted after verification.
+- No native-only or binary-only vocabulary was found.
+
 ## OPEN (next research)
 
 1. The 387 discrepancy is **not yet a located record set**. Current evidence:
