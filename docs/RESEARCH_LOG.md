@@ -406,6 +406,37 @@ backup restore or Apple-repository code change. Full write-up:
 * **Not verified**: APK build, device activation, removal on device, prediction
   ranking, transformer interaction, or backup inclusion.
 
+## 2026-12-18 — FUTO imported-v4 device verification
+
+Read-only ADB verification after the operator imported `apple-en.v4.zip`. Full
+write-up:
+[experiments/futo-v4-device-verification-2026-12-18.md](experiments/futo-v4-device-verification-2026-12-18.md).
+
+* **Confirmed (device)**: the imported header/body exist under
+  `files/imported_v4/en_GB/…`, with sizes 176 B and 2,829,697 B. Device-retrieved
+  SHA-256 hashes matched the original archive byte-for-byte. Hashes are omitted
+  from the repository because they are tied to private vocabulary.
+* **Confirmed (native decoder)**: 7,296 unigrams, 28,223 bigrams, 43,410
+  trigrams and 44,771 4-grams were present: **0 missing and 0 weight mismatches**
+  across 123,700 entries.
+* **Confirmed (device)**: the running FUTO process had the imported header and
+  body mmapped read-only. DataStore contained the imported-v4 directory and name
+  keys. The built-in `main_en.dict` remains packaged, no custom main-dictionary
+  setting was present, and the separate `UserHistoryDictionary.en_GB.dict`
+  remained intact.
+* **Confirmed (logcat)**: no package-scoped fatal, JNI, `UnsatisfiedLinkError`,
+  `BinaryDictionary` or `DictionaryFactory` errors. The only crash-buffer fatal
+  was an unrelated app dated 2026-12-10.
+* **Confirmed (source/runtime)**: the imported dictionary is added to the
+  `TYPE_MAIN` collection and is mmapped by the running IME; FUTO passes its
+  `NgramContext` into main-dictionary suggestions, whose native scoring walks up
+  to three previous words.
+* **Not measured**: actual prediction effectiveness or ranking against the
+  built-in/transformer model. No controlled typing was performed.
+* **Access limitation**: `run-as` was denied access to FUTO's external
+  app-specific directory by scoped storage; read-only ADB shell retrieval was
+  used instead.
+
 ## Next experiments
 
 * Controlled typing (see `docs/experiments/controlled_typing.md`) to confirm
