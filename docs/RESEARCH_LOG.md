@@ -155,6 +155,37 @@ exporter implemented. Full write-up:
   personal-dictionary data and internal user-history snapshots, but its normal
   dictionary import is narrower and its model/history formats are internal.
 
+## 2026-12-18 — HeliBoard production exporter and real-data validation
+
+Implemented `akm export-heliboard` and `akm validate-heliboard`; generated a
+private production export from the complete 11-model native extraction. Full
+method and counts: [formats/heliboard_export.md](formats/heliboard_export.md).
+
+* **Confirmed (real data)**: 7,323 of 7,327 native vocabulary records were
+  exportable. The four losses contain commas, which the combined grammar
+  cannot escape; they are listed in `quarantine.jsonl`.
+* **Confirmed (real data)**: 46 unique n-gram tokens absent from the personal
+  vocabulary were added as `f=1` support words, retaining 4,155 bigrams that
+  would otherwise have been lost.
+* **Confirmed (real data)**: 27,126 of 28,970 bigram rows were exported after
+  collapsing 692 exact duplicates. 1,152 bigrams were quarantined (1,120
+  comma-token, 32 equals-token); 130,327 higher-order n-grams, 6,362 unigram
+  n-grams and 1 empty n-gram remain only in the original dataset.
+* **Confirmed (real data)**: the weight mapping is a monotonic log-count rank
+  from native usage counts into HeliBoard `f=1..255`, not Apple probability.
+  Bigram scores are log-rank mapped and then further quantised by HeliBoard's
+  4-bit bigram delta.
+* **Validated**: all 11 generated combined dictionaries passed the strict
+  in-package parser; all 11 compiled successfully with compatible upstream
+  `dicttool_aosp.jar`; all 11 compiled headers matched
+  `apple_personal:<locale>` and the expected locale. `akm validate-heliboard`
+  re-validated the whole directory with no issues.
+* **Confirmed (integrity)**: the source extraction was not modified;
+  `vocabulary.jsonl` remains 7,327 lines and `ngrams.jsonl` remains 165,660
+  lines. Their hashes match the manifest’s source hashes.
+* **Not performed**: device import into HeliBoard. The `.dict` files are
+  compiled and validated but have not yet been imported on the phone.
+
 ## Next experiments
 
 * Controlled typing (see `docs/experiments/controlled_typing.md`) to confirm

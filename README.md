@@ -14,6 +14,8 @@ starting with Gboard on Android.
 | `inspect` (DynamicDictionary-9, dynamic.dat header, TextReplacements, LocalDictionary, dynamic-counts, iCloud CDT, baseline ZIP) | Strict parsers, structural summaries; `dynamic.dat` body stays unparsed |
 | `extract` (private review JSONL/CSV/text) | Validated extraction, provenance preserved |
 | `export` (Gboard v2) | **Format reference-verified** byte-for-byte against a native Gboard v2 export |
+| `export-heliboard` | **Production export validated**: additive weighted words + bigrams per locale, compiled `.dict` and `.combined`, strict losses manifest |
+| `validate-heliboard` | Re-parses all combined files and rechecks compiled headers |
 | `validate` (Gboard archive, optional reference) | Structural + round-trip + reference comparison |
 | `experiment` (guided controlled-typing reverse engineering) | Needs physical interaction; see docs |
 | `research diff` / `research binary` | Structural diagnostics |
@@ -35,6 +37,11 @@ starting with Gboard on Android.
 - **Gboard v2** export reproduces the native format exactly:
   two `# Gboard Dictionary …` header lines, then
   `shortcut\tword\tlanguage_tag\tpos_tag` rows (UTF-8, LF, no BOM).
+- **HeliBoard** export writes additive `apple_personal` dictionaries for all
+  11 Apple locales: 7,323 native words plus 46 bigram-support words, and
+  27,126 bigrams. The output is compiled and header-validated with the
+  compatible AOSP `dicttool`; all unrepresentable rows are quarantined and
+  counted, never silently dropped.
 - iCloud `.cdt` change records are parsed as synchronised user-dictionary
   (`UserDictionaryEntry`) entries; sync receipts are correctly reported as
   unsupported rather than extracted.
@@ -98,6 +105,7 @@ to an operator-chosen private directory (owner-only permissions).
 - [Gboard PersonalDictionary v2 format](docs/formats/gboard_personal_dictionary.md)
 - [Gboard personalisation, import and backup](docs/formats/gboard_personalisation.md)
 - [HeliBoard and FUTO Keyboard dictionary assessment](docs/formats/heliboard_futo_dictionaries.md)
+- [HeliBoard production export and weight mapping](docs/formats/heliboard_export.md)
 - [iCloud dictionaries investigation](docs/formats/icloud_dictionaries.md)
 - [Artefact coverage matrix](docs/formats/coverage_matrix.md)
 - [Controlled typing experiments](docs/experiments/controlled_typing.md)

@@ -21,6 +21,7 @@ from .discovery import (
     parse_info_plist,
 )
 from .exporters import gboard as gboard_export
+from .exporters import heliboard as heliboard_export
 from .exporters.csv import write_csv
 from .exporters.jsonl import write_jsonl
 from .exporters.text import write_text
@@ -127,6 +128,48 @@ def _build_parser() -> argparse.ArgumentParser:
         "--overwrite", action="store_true", help="allow overwriting an existing ZIP"
     )
     export.add_argument("--json", action="store_true", help="machine-readable output")
+
+    export_heliboard = subparsers.add_parser(
+        "export-heliboard",
+        help="export Apple native vocabulary/ngrams as additive HeliBoard dictionaries",
+    )
+    export_heliboard.add_argument(
+        "--vocabulary", required=True, help="private native-extraction vocabulary.jsonl"
+    )
+    export_heliboard.add_argument(
+        "--ngrams", required=True, help="private native-extraction ngrams.jsonl"
+    )
+    export_heliboard.add_argument(
+        "--output", required=True, help="private output directory"
+    )
+    export_heliboard.add_argument(
+        "--dictionary-type",
+        default=heliboard_export.DEFAULT_DICTIONARY_TYPE,
+        help="additive HeliBoard dictionary type (must not be a reserved type)",
+    )
+    export_heliboard.add_argument(
+        "--no-support-words",
+        action="store_true",
+        help="do not add bigram-only support words; those bigrams are quarantined",
+    )
+    export_heliboard.add_argument(
+        "--dicttool",
+        default=None,
+        help="path to a compatible AOSP dicttool_aosp.jar for .dict compilation/validation",
+    )
+    export_heliboard.add_argument(
+        "--overwrite", action="store_true", help="allow replacing an existing export directory"
+    )
+    export_heliboard.add_argument("--json", action="store_true", help="machine-readable output")
+
+    validate_heliboard = subparsers.add_parser(
+        "validate-heliboard", help="validate an existing HeliBoard export directory"
+    )
+    validate_heliboard.add_argument("--dir", required=True, help="export directory")
+    validate_heliboard.add_argument(
+        "--dicttool", default=None, help="path to a compatible AOSP dicttool_aosp.jar"
+    )
+    validate_heliboard.add_argument("--json", action="store_true", help="machine-readable output")
 
     validate = subparsers.add_parser("validate", help="validate a Gboard ZIP structurally")
     validate.add_argument("--format", choices=("gboard",), default="gboard")
@@ -455,6 +498,61 @@ def _run_export(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def _run_export_heliboard(args: argparse.Namespace) -> int:
+    try:
+        result = heliboard_export.write_heliboard_export(
+            vocabulary_path=args.vocabulary,
+            ngrams_path=args.ngrams,
+            output_dir=args.output,
+            dictionary_type=args.dictionary_type,
+            include_support_words=not args.no_support_words,
+            dicttool_jar=args.dicttool,
+            allow_overwrite=args.overwrite,
+        )
+    except heliboard_export.HeliBoardExportError as exc:
+        print(f"export failed: {exc}", file=sys.stderr)
+        return EXIT_FAIL
+
+    if args.json:
+        _print_json(result.to_dict())
+    else:
+        totals = result.totals
+        print(
+            "wrote HeliBoard dictionaries: "
+            f"locales={len(result.locales)} words={totals.get('words_exported')} "
+            f"bigrams={totals.get('bigrams_exported')} "
+            f"quarantine={totals.get('quarantine_records')} "
+            f"validation={'passed' if result.validation_ok else 'failed'}"
+        )
+        print(f"manifest: {result.manifest_path}")
+        print(f"quarantine: {result.quarantine_path}")
+        print(f"support words: {result.support_words_path}")
+        for path in result.combined_files:
+            print(f"combined: {path}")
+        for path in result.dict_files:
+            print(f"dict: {path}")
+        for issue in result.issues:
+            print(f"  issue: {issue}")
+    return EXIT_OK if result.validation_ok else EXIT_FAIL
+
+
+def _run_validate_heliboard(args: argparse.Namespace) -> int:
+    try:
+        report = heliboard_export.validate_heliboard_directory(
+            args.dir, dicttool_jar=args.dicttool
+        )
+    except (OSError, ValueError, heliboard_export.HeliBoardExportError) as exc:
+        print(f"validation failed: {exc}", file=sys.stderr)
+        return EXIT_FAIL
+    if args.json:
+        _print_json(report)
+    else:
+        print(f"status={report['status']} locales={len(report['combined'])}")
+        for issue in report["issues"]:
+            print(f"  issue: {issue}")
+    return EXIT_OK if report["status"] == "passed" else EXIT_FAIL
+
+
 def _run_validate(args: argparse.Namespace) -> int:
     result = gboard_export.validate_gboard_archive(
         args.file, version=args.gboard_version, reference_path=args.reference
@@ -630,6 +728,10 @@ def main(argv: list[str] | None = None) -> int:
             return _run_extract(args)
         if args.command == "export":
             return _run_export(args)
+        if args.command == "export-heliboard":
+            return _run_export_heliboard(args)
+        if args.command == "validate-heliboard":
+            return _run_validate_heliboard(args)
         if args.command == "validate":
             return _run_validate(args)
         if args.command == "snapshot":

@@ -1,5 +1,10 @@
 # HeliBoard and FUTO Keyboard — destination capability assessment
 
+> **Update 2026-12-18:** the recommended HeliBoard path is now implemented and
+> validated on the real extraction. See
+> [heliboard_export.md](heliboard_export.md) for the production output,
+> weight mapping and exact retention/loss counts.
+
 Status: **research note**, 2026-12-18. Source-level inspection only. No app was
 installed, no device was connected or modified, no fixture or exporter was
 generated, and no third-party source or vocabulary is committed here.
