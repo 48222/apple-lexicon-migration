@@ -504,6 +504,25 @@ source inspection of the transformer merge path. Full write-up:
   or everyday prediction quality. No setting was changed and no controlled test
   was run.
 
+## 2026-12-18 — Production FUTO v4 exporter
+
+Implemented `akm export-futo` with a pinned external FUTO native bridge. Full
+write-up: [formats/futo_v4_export.md](formats/futo_v4_export.md).
+
+* **Confirmed (real extraction)**: 11 locale archives generated and
+  native-revalidated after ZIP extraction. 7,400 unigrams, 28,247 bigrams,
+  43,429 trigrams and 44,785 4-grams; 0 missing and 0 weight mismatches for
+  every order. All format 403 with history/decay flags disabled.
+* **Excluded**: 41,833 five-gram rows, 1 empty row, 2,002 duplicate n-gram rows
+  (1,993 score conflicts), 0 unrepresentable 1- to 4-gram rows.
+* **Preserved**: original `vocabulary.jsonl` and `ngrams.jsonl` hashes match the
+  extraction manifest; five-grams remain in the private source.
+* **Licensing**: only original bridge/glue code is committed. FUTO source is
+  built from a pinned external checkout under the FUTO Source First licence and
+  is not vendored or distributed.
+* **Not verified**: device import of the newly generated archives or everyday
+  prediction quality. No phone or FUTO application change was made.
+
 ## Next experiments
 
 * Controlled typing (see `docs/experiments/controlled_typing.md`) to confirm

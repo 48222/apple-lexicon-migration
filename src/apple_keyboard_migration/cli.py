@@ -20,6 +20,7 @@ from .discovery import (
     discover_root,
     parse_info_plist,
 )
+from .exporters import futo as futo_export
 from .exporters import gboard as gboard_export
 from .exporters import heliboard as heliboard_export
 from .exporters.csv import write_csv
@@ -176,6 +177,34 @@ def _build_parser() -> argparse.ArgumentParser:
         "--overwrite", action="store_true", help="allow replacing an existing export directory"
     )
     export_heliboard.add_argument("--json", action="store_true", help="machine-readable output")
+
+    export_futo = subparsers.add_parser(
+        "export-futo",
+        help="export Apple native vocabulary/ngrams as FUTO v4 manifest archives",
+    )
+    export_futo.add_argument(
+        "--vocabulary", required=True, help="private native-extraction vocabulary.jsonl"
+    )
+    export_futo.add_argument(
+        "--ngrams", required=True, help="private native-extraction ngrams.jsonl"
+    )
+    export_futo.add_argument(
+        "--output", required=True, help="private output directory for .v4.zip archives"
+    )
+    export_futo.add_argument(
+        "--bridge",
+        default=None,
+        help="path to futo_v4_bridge (or set AKM_FUTO_BRIDGE); see tools/futo_v4_bridge",
+    )
+    export_futo.add_argument(
+        "--locale",
+        default="all",
+        help="all locales, or a comma-separated list such as en,de,fr",
+    )
+    export_futo.add_argument(
+        "--overwrite", action="store_true", help="allow replacing an existing export"
+    )
+    export_futo.add_argument("--json", action="store_true", help="machine-readable output")
 
     validate_heliboard = subparsers.add_parser(
         "validate-heliboard", help="validate an existing HeliBoard export directory"
@@ -553,6 +582,44 @@ def _run_export_heliboard(args: argparse.Namespace) -> int:
     return EXIT_OK if result.validation_ok else EXIT_FAIL
 
 
+def _run_export_futo(args: argparse.Namespace) -> int:
+    locales = None
+    if args.locale and args.locale.lower() != "all":
+        locales = [part.strip() for part in args.locale.split(",") if part.strip()]
+    try:
+        result = futo_export.write_futo_export(
+            vocabulary_path=args.vocabulary,
+            ngrams_path=args.ngrams,
+            output_dir=args.output,
+            bridge_path=args.bridge,
+            locales=locales,
+            allow_overwrite=args.overwrite,
+        )
+    except futo_export.FutoExportError as exc:
+        print(f"export failed: {exc}", file=sys.stderr)
+        return EXIT_FAIL
+    if args.json:
+        _print_json(result.to_dict())
+    else:
+        totals = result.totals
+        print(
+            "wrote FUTO v4 archives: "
+            f"locales={len(result.locales)} unigrams={totals.get('unigrams_expected')} "
+            f"bigrams={totals.get('bigrams_expected')} "
+            f"trigrams={totals.get('trigrams_expected')} "
+            f"quadgrams={totals.get('quadgrams_expected')} "
+            f"five_plus_excluded={totals.get('ngram_five_plus_rows')} "
+            f"duplicates={totals.get('ngram_duplicates')} "
+            f"validation={'passed' if result.validation_ok else 'failed'}"
+        )
+        for path in result.archives:
+            print(f"archive: {path}")
+        print(f"summary: {result.output_dir}/summary.json")
+        print(f"quarantine: {result.output_dir}/quarantine.jsonl")
+        print(f"validation: {result.output_dir}/validation.json")
+    return EXIT_OK if result.validation_ok else EXIT_FAIL
+
+
 def _run_validate_heliboard(args: argparse.Namespace) -> int:
     try:
         report = heliboard_export.validate_heliboard_directory(
@@ -747,6 +814,8 @@ def main(argv: list[str] | None = None) -> int:
             return _run_export(args)
         if args.command == "export-heliboard":
             return _run_export_heliboard(args)
+        if args.command == "export-futo":
+            return _run_export_futo(args)
         if args.command == "validate-heliboard":
             return _run_validate_heliboard(args)
         if args.command == "validate":

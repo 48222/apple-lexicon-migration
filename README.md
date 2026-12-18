@@ -16,6 +16,7 @@ starting with Gboard on Android.
 | `export` (Gboard v2) | **Format reference-verified** byte-for-byte against a native Gboard v2 export |
 | `export-heliboard` | **Production export validated**: additive weighted words + bigrams per locale, compiled `.dict` and `.combined`, strict losses manifest; `--bigram-mapping context-rank` preserves within-context ranking |
 | `validate-heliboard` | Re-parses all combined files and rechecks compiled headers |
+| `export-futo` | **Production export validated** against the complete real extraction: one native-validated v4 manifest ZIP per locale, weighted unigrams through 4-grams, explicit retention/exclusion/dedup manifest |
 | `validate` (Gboard archive, optional reference) | Structural + round-trip + reference comparison |
 | `experiment` (guided controlled-typing reverse engineering) | Needs physical interaction; see docs |
 | `research diff` / `research binary` | Structural diagnostics |
@@ -123,6 +124,10 @@ akm extract  --source macos            # private JSONL/CSV under ~/KeyboardMigra
 akm export   --input ~/KeyboardMigration-private/review/entries.jsonl \
              --gboard-version 2 --locale all \
              --output  ~/KeyboardMigration-private/ApplePersonalDictionary.zip
+akm export-futo --vocabulary ~/KeyboardMigration-private/native-extraction/vocabulary.jsonl \
+                --ngrams ~/KeyboardMigration-private/native-extraction/ngrams.jsonl \
+                --output ~/KeyboardMigration-private/futo-v4-export \
+                --bridge tools/futo_v4_bridge/build/futo_v4_bridge
 akm validate --file ~/KeyboardMigration-private/ApplePersonalDictionary.zip \
              --reference ~/KeyboardMigration-private/<native-export>.zip
 ```
@@ -146,6 +151,7 @@ to an operator-chosen private directory (owner-only permissions).
 - [FUTO imported-v4 device verification](docs/experiments/futo-v4-device-verification-2026-12-18.md)
 - [Apple-to-FUTO prediction weight mapping](docs/experiments/futo-weight-mapping-2026-12-18.md)
 - [FUTO optimised dictionary and transformer interaction](docs/experiments/futo-optimised-device-transformer-2026-12-18.md)
+- [FUTO v4 dictionary exporter](docs/formats/futo_v4_export.md)
 - [iCloud dictionaries investigation](docs/formats/icloud_dictionaries.md)
 - [Artefact coverage matrix](docs/formats/coverage_matrix.md)
 - [Controlled typing experiments](docs/experiments/controlled_typing.md)
