@@ -40,6 +40,9 @@ MAX_WORD_LENGTH_UTF16 = 48
 WEIGHT_MIN = 1
 WEIGHT_MAX = 255
 RESERVED_TYPES = frozenset({"main", "user", "history", "contacts", "email", "emoji"})
+BIGRAM_MAPPING_GLOBAL = "global"
+BIGRAM_MAPPING_CONTEXT_RANK = "context-rank"
+DEFAULT_BIGRAM_RANK_EXPONENT = 0.26
 MEMBER_HEADER_VERSION = 1
 
 
@@ -245,6 +248,68 @@ def score_to_weight(score: float, min_score: float, max_score: float) -> int:
     if denominator <= 0:
         return WEIGHT_MAX
     return _bounded_weight(WEIGHT_MIN + (WEIGHT_MAX - WEIGHT_MIN) * numerator / denominator)
+
+
+def bigram_step_size(target_unigram_weight: int) -> float:
+    """AOSP v2 bigram step size for one target unigram probability."""
+    return (WEIGHT_MAX - target_unigram_weight) / 16.5
+
+
+def bigram_decode_probability(target_unigram_weight: int, delta: int) -> int:
+    """AOSP v2/native reconstruction: target unigram + (delta + 1) * step."""
+    step = bigram_step_size(target_unigram_weight)
+    return int(target_unigram_weight + (delta + 1) * step)
+
+
+def bigram_encoded_delta(target_unigram_weight: int, bigram_frequency: int) -> int:
+    """Reproduce BinaryDictEncoderUtils.makeBigramFlags/getBigramFrequencyDiff.
+
+    The reference unigram is the **target** word's weight, matching
+    Ver2DictEncoder.writeBigrams and the native decoder.
+    """
+    if target_unigram_weight >= WEIGHT_MAX:
+        return 0
+    step = bigram_step_size(target_unigram_weight)
+    first_step_start = 1 + target_unigram_weight + step / 2.0
+    if bigram_frequency <= target_unigram_weight:
+        return 0
+    discretized = int((bigram_frequency - first_step_start) / step)
+    return max(0, min(15, discretized))
+
+
+def bigram_frequency_for_delta(target_unigram_weight: int, desired_delta: int) -> int:
+    """Choose the combined-format bigram f that encodes ``desired_delta``."""
+    if desired_delta <= 0 or target_unigram_weight >= WEIGHT_MAX:
+        return max(WEIGHT_MIN, min(WEIGHT_MAX, target_unigram_weight))
+    step = bigram_step_size(target_unigram_weight)
+    first_step_start = 1 + target_unigram_weight + step / 2.0
+    # Aim for the middle of the desired bucket so Java/Python float rounding
+    # at the boundary cannot move the encoder into the adjacent bucket.
+    target = first_step_start + (desired_delta + 0.5) * step
+    low = max(WEIGHT_MIN, int(math.floor(target)) - 2)
+    high = min(WEIGHT_MAX, int(math.ceil(target)) + 2)
+    candidates = [
+        candidate
+        for candidate in range(low, high + 1)
+        if bigram_encoded_delta(target_unigram_weight, candidate) == desired_delta
+    ]
+    if candidates:
+        return min(candidates, key=lambda candidate: abs(candidate - target))
+    return WEIGHT_MAX
+
+
+def context_rank_bigram_frequency(
+    target_unigram_weight: int, desired_probability: float
+) -> int:
+    """Pick the achievable delta whose decoded probability is closest to the target."""
+    best_delta = min(
+        range(16),
+        key=lambda delta: (
+            abs(bigram_decode_probability(target_unigram_weight, delta) - desired_probability),
+            delta,
+        ),
+    )
+    return bigram_frequency_for_delta(target_unigram_weight, best_delta)
 
 
 def utf16_length(text: str) -> int:
@@ -656,6 +721,8 @@ def write_heliboard_export(
     output_dir: str | Path,
     dictionary_type: str = DEFAULT_DICTIONARY_TYPE,
     include_support_words: bool = True,
+    bigram_mapping: str = BIGRAM_MAPPING_GLOBAL,
+    bigram_rank_exponent: float = DEFAULT_BIGRAM_RANK_EXPONENT,
     dicttool_jar: str | Path | None = None,
     allow_overwrite: bool = False,
 ) -> HeliBoardExportResult:
@@ -673,6 +740,10 @@ def write_heliboard_export(
         raise HeliBoardExportError(
             f"dictionary type {dictionary_type!r} is reserved; use an additive type"
         )
+    if bigram_mapping not in (BIGRAM_MAPPING_GLOBAL, BIGRAM_MAPPING_CONTEXT_RANK):
+        raise HeliBoardExportError(f"unsupported bigram mapping: {bigram_mapping!r}")
+    if not math.isfinite(bigram_rank_exponent) or bigram_rank_exponent <= 0:
+        raise HeliBoardExportError("bigram rank exponent must be a positive finite number")
     if output_path.exists() and not allow_overwrite:
         raise HeliBoardExportError(f"output directory exists; refusing to overwrite: {output_path}")
     output_path = ensure_private_dir(output_path)
@@ -820,6 +891,9 @@ def write_heliboard_export(
     bigrams_by_source: dict[str, dict[str, list[tuple[str, int]]]] = defaultdict(
         lambda: defaultdict(list)
     )
+    context_groups: dict[str, dict[str, list[tuple[str, float]]]] = defaultdict(
+        lambda: defaultdict(list)
+    )
     for locale, entries in bigram_map.items():
         words = words_by_locale[locale]
         for (source_word, target_word), score in entries.items():
@@ -860,8 +934,31 @@ def write_heliboard_export(
                     support_words[locale][token] += 1
             if needs_support:
                 support_bigrams_by_locale[locale] += 1
-            weight = score_to_weight(score, min_score, max_score)
-            bigrams_by_source[locale][source_word].append((target_word, weight))
+            context_groups[locale][source_word].append((target_word, score))
+
+    delta_distribution: Counter[int] = Counter()
+    for locale, groups in context_groups.items():
+        words = words_by_locale[locale]
+        for source_word, items in groups.items():
+            if bigram_mapping == BIGRAM_MAPPING_GLOBAL:
+                for target_word, score in items:
+                    weight = score_to_weight(score, min_score, max_score)
+                    bigrams_by_source[locale][source_word].append((target_word, weight))
+                    delta_distribution[
+                        bigram_encoded_delta(words[target_word].weight, weight)
+                    ] += 1
+                continue
+            count = len(items)
+            ranked = sorted(items, key=lambda item: (-item[1], item[0]))
+            for rank, (target_word, _score) in enumerate(ranked):
+                fraction = (count - 1 - rank) / (count - 1) if count > 1 else 1.0
+                desired_probability = 1 + 254 * (fraction**bigram_rank_exponent)
+                target_weight = words[target_word].weight
+                weight = context_rank_bigram_frequency(target_weight, desired_probability)
+                bigrams_by_source[locale][source_word].append((target_word, weight))
+                delta_distribution[
+                    bigram_encoded_delta(target_weight, weight)
+                ] += 1
 
     # Sort support words for deterministic output.
     support_payload = []
@@ -914,7 +1011,7 @@ def write_heliboard_export(
             stats.bigram_weight_min = min(bigram_weights)
             stats.bigram_weight_max = max(bigram_weights)
 
-        base = f"apple_personal_{safe_filename_locale(locale)}"
+        base = f"{safe_filename_locale(dictionary_type)}_{safe_filename_locale(locale)}"
         combined_path = combined_dir / f"{base}.combined"
         stats.combined_validation = _write_combined(
             combined_path, locale, dictionary_type, words, bigrams
@@ -1002,7 +1099,29 @@ def write_heliboard_export(
             total_unigram_ngram + total_higher_order + total_empty_ngram
         ),
         "quarantine_records": len(quarantine),
+        "bigram_delta_zero_count": delta_distribution.get(0, 0),
     }
+
+    if bigram_mapping == BIGRAM_MAPPING_GLOBAL:
+        bigram_formula = (
+            "f = 1 + round(254 * (log1p(score) - log1p(min_score)) / "
+            "(log1p(max_score) - log1p(min_score)))"
+        )
+        bigram_interpretation = (
+            "global relative log-score rank; encoder then converts f to a 4-bit "
+            "delta relative to the target word unigram"
+        )
+    else:
+        bigram_formula = (
+            "for each source word, rank targets by raw score; "
+            "q = 1 + 254 * ((n-1-rank)/(n-1))^alpha; choose delta minimizing "
+            "|U_target + (delta+1)*(255-U_target)/16.5 - q|; choose f that "
+            "encodes that delta"
+        )
+        bigram_interpretation = (
+            "context-relative rank preservation; delta reference is the target "
+            "word unigram, not the source word"
+        )
 
     reason_counts = Counter(entry.reason for entry in quarantine)
     manifest = {
@@ -1010,8 +1129,8 @@ def write_heliboard_export(
         "destination": "heliboard",
         "dictionary_type": dictionary_type,
         "output_layout": {
-            "combined": "combined/apple_personal_<locale>.combined",
-            "dict": "dict/apple_personal_<locale>.dict",
+            "combined": f"combined/{dictionary_type}_<locale>.combined",
+            "dict": f"dict/{dictionary_type}_<locale>.dict",
             "quarantine": "quarantine.jsonl",
             "support_words": "support_words.jsonl",
             "instructions": "IMPORT.txt",
@@ -1038,18 +1157,18 @@ def write_heliboard_export(
                 ),
             },
             "bigram": {
-                "formula": (
-                    "f = 1 + round(254 * (log1p(score) - log1p(min_score)) / "
-                    "(log1p(max_score) - log1p(min_score)))"
-                ),
+                "mode": bigram_mapping,
+                "formula": bigram_formula,
+                "rank_exponent": bigram_rank_exponent,
+                "delta_reference": "target unigram weight",
                 "min_score": min_score,
                 "max_score": max_score,
                 "output_min": WEIGHT_MIN,
                 "output_max": WEIGHT_MAX,
-                "interpretation": (
-                    "relative log-score rank, not a confirmed probability; "
-                    "HeliBoard stores a 4-bit bigram delta"
-                ),
+                "delta_distribution": {
+                    str(delta): count for delta, count in sorted(delta_distribution.items())
+                },
+                "interpretation": bigram_interpretation,
             },
         },
         "support_words": {

@@ -204,10 +204,10 @@ write-up:
   words and all 7,369 word weights are present exactly; all 27,126 exported
   bigram associations are present with 0 missing or extra pairs and 0 missing
   targets.
-* **Confirmed (binary audit)**: only 139 of 27,126 bigram weights reconstruct
-  exactly. Mean absolute error is 115.418, maximum 250, and 26,727 bigrams
-  store a zero 4-bit delta. Associations survive; bigram weight strength does
-  not.
+* **Confirmed (binary audit)**: with the target-unigram reference, 241 of
+  27,126 bigram weights reconstruct exactly. Mean absolute error is 107.779,
+  maximum 250, and 26,727 bigrams store a zero 4-bit delta. Associations
+  survive; bigram weight strength does not.
 * **Not verified**: actual bigram prediction influence/ranking. This would
   require controlled typing, which was excluded. The device-observed
   suggestion behaviour confirms unigram effectiveness, not bigram
@@ -215,6 +215,43 @@ write-up:
 * **Access limitation**: HeliBoard is non-debuggable and its private data
   directory is denied to the ADB shell, so the on-device copy could not be
   hashed; import recognition was established through HeliBoard’s UI.
+
+## 2026-12-18 — HeliBoard bigram formula correction and optimisation
+
+Full write-up:
+[experiments/heliboard-bigram-optimisation-2026-12-18.md](experiments/heliboard-bigram-optimisation-2026-12-18.md).
+
+* **Confirmed (compiler/decoder/native)**: the AOSP v2 4-bit bigram delta is
+  relative to the **target** word’s unigram weight, not the source word.
+  `Ver2DictEncoder.writeBigrams` passes `target.getProbability()` into
+  `makeBigramFlags`; native `ProbabilityUtils::computeProbabilityForBigram`
+  reconstructs with the target unigram. The earlier audit used the source
+  weight and is corrected.
+* **Corrected audit**: the existing export still contains 7,369/7,369 words
+  and weights and 27,126/27,126 bigram associations. Exact reconstructed
+  bigram weights are 241/27,126 (not 139), mean absolute error 107.779 (not
+  115.418), maximum 250; zero-delta remains 26,727.
+* **Confirmed (cause of zero deltas)**: 23,330 existing bigrams had a requested
+  f at or below the target unigram; another 3,375 fell inside the first
+  target-relative quantization bucket. Both conversion and format contribute.
+* **Implemented**: `--bigram-mapping context-rank` with rank exponent 0.26.
+  For each source context, targets are ranked by raw Apple score; the chosen
+  delta minimises the distance to a rank-percentile target after accounting
+  for the target unigram.
+* **Measured improvement (real data, all locales)**: pairwise within-context
+  ranking accuracy 0.614893 → 0.961614; top-1 context match 898/2,374 →
+  1,924/2,374; zero-delta 26,727 → 5,315; ties 28,613 → 15,568. Word and
+  association retention are unchanged at 7,369 words and 27,126 bigrams.
+* **Trade-off**: absolute error against the original exported f rises from
+  107.779 to 193.638, because the new f values encode target-relative rank
+  rather than remain close to the old global values.
+* **Generated**: a separate `apple_personal_opt` export at
+  `~/KeyboardMigration-private/heliboard-optimised/`; the existing
+  `~/KeyboardMigration-private/heliboard/` export and device installation
+  were not modified. All 11 locales passed strict parsing, dicttool
+  compilation and header validation.
+* **Not verified**: device import or prediction effectiveness of the optimised
+  dictionary. No phone changes were made.
 
 ## Next experiments
 

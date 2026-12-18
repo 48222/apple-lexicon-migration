@@ -220,3 +220,37 @@ def test_cli_export_and_validate(tmp_path: Path, capsys: pytest.CaptureFixture[s
     assert code == 0
     captured = capsys.readouterr()
     assert "status" in captured.out
+
+
+def test_bigram_delta_roundtrip_uses_target_unigram_reference() -> None:
+    for target_weight in (1, 10, 50, 100, 200):
+        for desired_delta in range(16):
+            frequency = heliboard.bigram_frequency_for_delta(target_weight, desired_delta)
+            assert heliboard.bigram_encoded_delta(target_weight, frequency) == desired_delta
+    # At the top of the scale there is no room for a positive delta.
+    assert heliboard.bigram_encoded_delta(254, 255) == 0
+    assert heliboard.bigram_encoded_delta(255, 255) == 0
+
+
+def test_bigram_decode_formula_matches_aosp_reconstruction() -> None:
+    target_weight = 100
+    step = (255 - target_weight) / 16.5
+    for delta in range(16):
+        assert heliboard.bigram_decode_probability(target_weight, delta) == int(
+            target_weight + (delta + 1) * step
+        )
+
+
+def test_context_rank_mapping_mode_keeps_associations(tmp_path: Path) -> None:
+    vocabulary, ngrams = _build_inputs(tmp_path)
+    result = heliboard.write_heliboard_export(
+        vocabulary,
+        ngrams,
+        tmp_path / "out-rank",
+        bigram_mapping=heliboard.BIGRAM_MAPPING_CONTEXT_RANK,
+    )
+    assert result.totals["bigrams_exported"] == 3
+    manifest = json.loads((tmp_path / "out-rank" / "manifest.json").read_text(encoding="utf-8"))
+    assert manifest["weight_mapping"]["bigram"]["mode"] == "context-rank"
+    assert manifest["weight_mapping"]["bigram"]["delta_reference"] == "target unigram weight"
+    assert manifest["totals"]["bigram_delta_zero_count"] < manifest["totals"]["bigrams_exported"]

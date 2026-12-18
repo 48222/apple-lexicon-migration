@@ -83,7 +83,7 @@ with `min_score = 0.0136871`, `max_score = 493.75`. Representative values:
 `0.0136871 → 1`, `1 → 29`, `10 → 99`, `100 → 190`, `493.75 → 255`.
 
 HeliBoard does not store this 8-bit value directly. Its AOSP encoder converts
-the bigram weight into a **4-bit delta relative to the source word's unigram
+the bigram weight into a **4-bit delta relative to the target word's unigram
 weight**, i.e. 16 effective levels. The original relative ordering is therefore
 further quantised by the destination, and exact bigram scores are not
 preserved.
@@ -184,8 +184,9 @@ A binary audit with the compatible AOSP v2 decoder confirmed:
 * 7,369 / 7,369 unigram weights are preserved exactly;
 * 27,126 / 27,126 bigram associations are present, with 0 missing or extra
   pairs and 0 missing targets;
-* only 139 / 27,126 bigram weights reconstruct exactly, with mean absolute
-  error 115.418 and 26,727 bigrams stored with a zero 4-bit delta.
+* only 241 / 27,126 bigram weights reconstruct exactly using the corrected
+  **target-unigram** reference, with mean absolute error 107.779 and 26,727
+  bigrams stored with a zero 4-bit delta.
 
 So the compiled dictionaries retain every word weight and every bigram
 association, but they do **not** retain most bigram weight strength. HeliBoard
@@ -193,6 +194,9 @@ unigram suggestions are confirmed; bigram prediction is enabled and eligible,
 but its actual ranking effectiveness has not been independently measured.
 Full device and binary evidence:
 [../experiments/heliboard-device-import-2026-12-18.md](../experiments/heliboard-device-import-2026-12-18.md).
+A separate `apple_personal_opt` export now preserves within-context ranking
+much better (0.615 → 0.962 pairwise accuracy; zero-delta 26,727 → 5,315):
+[../experiments/heliboard-bigram-optimisation-2026-12-18.md](../experiments/heliboard-bigram-optimisation-2026-12-18.md).
 
 ## Import instructions
 

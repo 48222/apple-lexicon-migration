@@ -153,6 +153,21 @@ def _build_parser() -> argparse.ArgumentParser:
         help="do not add bigram-only support words; those bigrams are quarantined",
     )
     export_heliboard.add_argument(
+        "--bigram-mapping",
+        choices=(
+            heliboard_export.BIGRAM_MAPPING_GLOBAL,
+            heliboard_export.BIGRAM_MAPPING_CONTEXT_RANK,
+        ),
+        default=heliboard_export.BIGRAM_MAPPING_GLOBAL,
+        help="global score rank (existing) or context-rank preservation",
+    )
+    export_heliboard.add_argument(
+        "--bigram-rank-exponent",
+        type=float,
+        default=heliboard_export.DEFAULT_BIGRAM_RANK_EXPONENT,
+        help="exponent for context-rank percentile mapping",
+    )
+    export_heliboard.add_argument(
         "--dicttool",
         default=None,
         help="path to a compatible AOSP dicttool_aosp.jar for .dict compilation/validation",
@@ -506,6 +521,8 @@ def _run_export_heliboard(args: argparse.Namespace) -> int:
             output_dir=args.output,
             dictionary_type=args.dictionary_type,
             include_support_words=not args.no_support_words,
+            bigram_mapping=args.bigram_mapping,
+            bigram_rank_exponent=args.bigram_rank_exponent,
             dicttool_jar=args.dicttool,
             allow_overwrite=args.overwrite,
         )

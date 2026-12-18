@@ -14,7 +14,7 @@ starting with Gboard on Android.
 | `inspect` (DynamicDictionary-9, dynamic.dat header, TextReplacements, LocalDictionary, dynamic-counts, iCloud CDT, baseline ZIP) | Strict parsers, structural summaries; `dynamic.dat` body stays unparsed |
 | `extract` (private review JSONL/CSV/text) | Validated extraction, provenance preserved |
 | `export` (Gboard v2) | **Format reference-verified** byte-for-byte against a native Gboard v2 export |
-| `export-heliboard` | **Production export validated**: additive weighted words + bigrams per locale, compiled `.dict` and `.combined`, strict losses manifest |
+| `export-heliboard` | **Production export validated**: additive weighted words + bigrams per locale, compiled `.dict` and `.combined`, strict losses manifest; `--bigram-mapping context-rank` preserves within-context ranking |
 | `validate-heliboard` | Re-parses all combined files and rechecks compiled headers |
 | `validate` (Gboard archive, optional reference) | Structural + round-trip + reference comparison |
 | `experiment` (guided controlled-typing reverse engineering) | Needs physical interaction; see docs |
@@ -62,11 +62,17 @@ starting with Gboard on Android.
   supported import path was found. See
   [docs/formats/gboard_personalisation.md](docs/formats/gboard_personalisation.md).
 - **HeliBoard bigram weights are lossy.** A compiled dictionary retains every
-  word weight and every source→target bigram association, but only 139 of
-  27,126 bigram weights reconstruct exactly; 26,727 are stored with a zero
-  4-bit delta. Unigram suggestions are device-confirmed, but bigram prediction
-  effectiveness has not been independently measured. See
-  [docs/experiments/heliboard-device-import-2026-12-18.md](docs/experiments/heliboard-device-import-2026-12-18.md).
+  word weight and every source→target bigram association. With the corrected
+  target-unigram audit, 241 of 27,126 weights reconstruct exactly; the
+  original export stores 26,727 zero-delta bigrams. A separate
+  `apple_personal_opt` export uses context-relative ranking: zero-delta falls
+  to 5,315 and within-context pairwise ranking accuracy rises from 0.615 to
+  0.962, while absolute error against the old f values increases. Unigram
+  suggestions are device-confirmed; bigram prediction effectiveness is still
+  not independently measured. See
+  [docs/experiments/heliboard-device-import-2026-12-18.md](docs/experiments/heliboard-device-import-2026-12-18.md)
+  and
+  [docs/experiments/heliboard-bigram-optimisation-2026-12-18.md](docs/experiments/heliboard-bigram-optimisation-2026-12-18.md).
 - **Field semantics** of DynamicDictionary-9 (count encoding, timestamp epoch,
   prefix bytes) are hypotheses; the layout is validated but meaning is not.
 - The **body** of `dynamic.dat`, `meta.dat`, `tags.dat`, the AppleSpell
@@ -115,6 +121,7 @@ to an operator-chosen private directory (owner-only permissions).
 - [HeliBoard and FUTO Keyboard dictionary assessment](docs/formats/heliboard_futo_dictionaries.md)
 - [HeliBoard production export and weight mapping](docs/formats/heliboard_export.md)
 - [HeliBoard device import and binary retention](docs/experiments/heliboard-device-import-2026-12-18.md)
+- [HeliBoard bigram-weight retention and optimisation](docs/experiments/heliboard-bigram-optimisation-2026-12-18.md)
 - [iCloud dictionaries investigation](docs/formats/icloud_dictionaries.md)
 - [Artefact coverage matrix](docs/formats/coverage_matrix.md)
 - [Controlled typing experiments](docs/experiments/controlled_typing.md)

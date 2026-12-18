@@ -65,6 +65,12 @@ pure-Java AOSP v2 reader directly:
 * word/weight and source-to-target bigram association extraction, followed by
   an exact comparison against the corresponding `.combined` export files.
 
+Bigram reconstruction uses the **target word's unigram weight**, matching
+`Ver2DictEncoder.writeBigrams` and native
+`ProbabilityUtils::computeProbabilityForBigram`. The first audit pass used the
+source word's weight; the figures below are the corrected target-reference
+values.
+
 This is the same AOSP v2 binary format used by HeliBoard's native dictionary
 reader. No words were printed or committed.
 
@@ -82,8 +88,8 @@ reader. No words were printed or committed.
 | Missing bigram associations | 0 |
 | Extra bigram associations | 0 |
 | Bigram associations with missing target | 0 |
-| Bigram weights reconstructed exactly | 139 / 27,126 |
-| Bigram-weight mean absolute error | 115.418 |
+| Bigram weights reconstructed exactly | 241 / 27,126 |
+| Bigram-weight mean absolute error | 107.779 |
 | Bigram-weight maximum absolute error | 250 |
 | Stored bigram deltas equal to 0 | 26,727 / 27,126 (98.53 %) |
 | Stored bigram delta values observed | 0–7, 9, 12, 15 (11 of 16 possible) |
@@ -100,14 +106,20 @@ reader. No words were printed or committed.
 **Not retained exactly:**
 
 * Bigram association *strength* is not preserved. The AOSP v2 format stores a
-  bigram as a 4-bit delta relative to the source word's unigram weight
+  bigram as a 4-bit delta relative to the **target** word's unigram weight
   (16 levels). In this export, 26,727 of 27,126 bigrams were encoded with
-  delta 0, meaning the stored bigram weight collapses to the source word's
-  unigram weight. Only 139 associations reconstruct to the input bigram
-  weight exactly.
+  delta 0, so their reconstructed probability sits in the first target-relative
+  bucket. Only 241 associations reconstruct to the input bigram weight
+  exactly.
 * The original Apple `score_raw`, the relative 8-bit export weight, and the
   ordering among most bigrams from the same source word are therefore **not**
   faithfully represented in the compiled dictionary.
+
+A corrected, ranking-preserving conversion is documented separately in
+[heliboard-bigram-optimisation-2026-12-18.md](heliboard-bigram-optimisation-2026-12-18.md).
+It raises within-context pairwise ranking accuracy from 0.615 to 0.962 and
+reduces zero-delta bigrams from 26,727 to 5,315 without changing the word or
+association set.
 
 The association set is complete; the per-bigram weight signal is largely lost.
 This is a property of the destination format and the current source-to-unigram
@@ -171,4 +183,5 @@ were kept in `/tmp` only, then deleted.
 ## Related documentation
 
 * [HeliBoard production export](../formats/heliboard_export.md)
+* [HeliBoard bigram-weight retention and optimisation](heliboard-bigram-optimisation-2026-12-18.md)
 * [HeliBoard and FUTO dictionary assessment](../formats/heliboard_futo_dictionaries.md)
