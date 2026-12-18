@@ -105,6 +105,56 @@ plus static inspection of the installed Gboard 18.8.4 APK. Full write-up:
   tags); the enabled English (UK) dictionary reports no personal words. The
   Privacy screen offers **Delete learned words and data** but no export.
 
+## 2026-12-18 — HeliBoard and FUTO Keyboard destination assessment
+
+Source-level inspection only; no app installed, no device modified, no
+exporter implemented. Full write-up:
+[formats/heliboard_futo_dictionaries.md](formats/heliboard_futo_dictionaries.md).
+
+* **Confirmed (HeliBoard source)**: the dictionary file picker accepts a
+  `.combined` wordlist directly, converts it on-device to AOSP v2 `.dict`, and
+  supports `word=...,f=0..255` plus `bigram=...,f=...` (stored as a 4-bit
+  delta). It also accepts gzip `.combined`, XML and valid binary `.dict`.
+* **Confirmed (HeliBoard source)**: multiple dictionary types can coexist per
+  locale (`main`, `emoji`, add-on types); same-type user dictionaries replace
+  the internal dictionary. All collections currently use weight `1.0`; there
+  is no per-dictionary weight UI.
+* **Confirmed (HeliBoard source)**: custom dictionaries are bigram-only.
+  `CombinedInputOutput` has a partial `ngram=` branch that collapses to one
+  previous word, and `Ver4DictEncoder` has an explicit “TODO: Support ngram”.
+* **Confirmed (HeliBoard source)**: the Android personal dictionary carries
+  word, shortcut, locale and weight 0–255 (scaled 250→160 internally), but
+  there is no general bulk text import for it.
+* **Confirmed (FUTO source)**: the resource importer accepts compiled `.dict`
+  files only and explicitly rejects `.combined`/gzip wordlists with a message
+  telling the user to compile externally with `dicttool`. A custom main
+  dictionary replaces the built-in main dictionary for that locale; it is not
+  additive.
+* **Confirmed (FUTO source)**: FUTO ships `tools/dicttool` (Java host
+  `makedict`, v2/v4 output) and `native/dicttoolkit`; the native `makedict`
+  executor is currently a “not implemented yet” stub, so the Java tool is the
+  practical compiler.
+* **Confirmed (FUTO source)**: FUTO's settings backup is a ZIP containing
+  `userdictionary.json` (`word`, `frequency`, `locale`, `appId`, `shortcut`),
+  `ext/*.dict`, `userdict/` user-history files and transformer models. Restore
+  is destructive, but it is a local bulk route for weighted personal-dictionary
+  entries and internal user-history snapshots.
+* **Confirmed (both sources)**: custom dictionaries expose only unigrams and
+  bigrams. Internal user-history dictionaries support up to 4-grams
+  (`MAX_PREV_WORD_COUNT_FOR_N_GRAM = 3`); no public importer writes higher-order
+  contexts.
+* **Confirmed (Apple data)**: 28,970 of 165,660 n-grams are bigrams; 130,327
+  are 3- to 5-grams. 23,443 bigrams have both words in the recovered
+  vocabulary; 2,018 first words and 3,653 second words are missing. Four words
+  contain commas and 13,569 n-grams contain commas, which the unescaped
+  combined format cannot represent.
+* **Recommendation**: HeliBoard is the most promising immediate destination
+  because it directly accepts a weighted combined wordlist and multiple
+  dictionary types without root or compilation. FUTO is the stronger
+  long-term research target because its settings backup can carry weighted
+  personal-dictionary data and internal user-history snapshots, but its normal
+  dictionary import is narrower and its model/history formats are internal.
+
 ## Next experiments
 
 * Controlled typing (see `docs/experiments/controlled_typing.md`) to confirm

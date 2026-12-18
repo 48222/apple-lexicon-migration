@@ -97,6 +97,7 @@ to an operator-chosen private directory (owner-only permissions).
 - [DynamicDictionary-9 layout (validated)](docs/formats/dynamic_dictionary_9.md)
 - [Gboard PersonalDictionary v2 format](docs/formats/gboard_personal_dictionary.md)
 - [Gboard personalisation, import and backup](docs/formats/gboard_personalisation.md)
+- [HeliBoard and FUTO Keyboard dictionary assessment](docs/formats/heliboard_futo_dictionaries.md)
 - [iCloud dictionaries investigation](docs/formats/icloud_dictionaries.md)
 - [Artefact coverage matrix](docs/formats/coverage_matrix.md)
 - [Controlled typing experiments](docs/experiments/controlled_typing.md)

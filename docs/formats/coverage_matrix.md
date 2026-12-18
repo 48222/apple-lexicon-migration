@@ -43,3 +43,19 @@ vacuously. Only `dynamic-lexicon.dat`, `TextReplacements.db`,
 
 See [gboard_personalisation.md](gboard_personalisation.md) for device
 evidence, access constraints and the realistic migration matrix.
+
+## HeliBoard / FUTO destination support (source-level, 2026-12-18)
+
+| Target store | Support | What can cross | Limits |
+|---|---|---|---|
+| HeliBoard combined wordlist | **Source-confirmed, direct import** | `word=...,f=0..255`, `bigram=...,f=...`, shortcuts, locale/type header | Bigrams only; 8-bit unigram and 4-bit bigram delta; no timestamps; comma/equals cannot be escaped |
+| HeliBoard binary `.dict` | **Source-confirmed** | AOSP v2 dictionary with unigrams and bigrams | Same quantisation; higher-order n-grams unsupported |
+| HeliBoard personal dictionary | **Source-confirmed** | Word, shortcut, locale, weight 0–255 | Manual entry; no general bulk file import; weight scaled 250→160 |
+| HeliBoard user-history backup | **Internal snapshot** | Its own v4 user-history files (up to 4-grams) | Not a public import format; whole-profile restore |
+| FUTO compiled `.dict` | **Source-confirmed, `.dict` only** | AOSP v2/v4 dictionary with unigrams and bigrams | Rejects `.combined`; one custom main dictionary per locale; no higher-order n-grams |
+| FUTO personal dictionary | **Source-confirmed** | Word, shortcut, locale, frequency 0–255 | Manual entry or crafted settings backup; normal file import is Japanese-only |
+| FUTO settings backup | **Internal snapshot** | `userdictionary.json`, `ext/*.dict`, `userdict/` user history, transformer models | Destructive restore; internal formats; not a documented public interchange format |
+| FUTO transformer `.gguf` | **Separate model channel** | Trained per-locale transformer model | Not an Apple n-gram importer; training/authoring is separate |
+
+Recommendation and full evidence:
+[heliboard_futo_dictionaries.md](heliboard_futo_dictionaries.md).
