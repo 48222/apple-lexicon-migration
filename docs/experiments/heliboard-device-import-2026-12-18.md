@@ -35,6 +35,35 @@ This confirms the device-side import and dictionary recognition. It does not
 by itself prove that every compiled word or bigram is used in prediction; that
 is covered separately below.
 
+## Optimised dictionary import verification — later 2026-12-18
+
+The operator then imported `apple_personal_opt_en.dict`. Read-only UI checks
+were repeated on the same device:
+
+* HeliBoard Dictionaries summary for **English (UK)** now reads
+  **Internal main dictionary, apple_personal_opt**.
+* The English (UK) detail screen lists **Internal main dictionary** and, under
+  **Add-on dictionaries**, only **apple_personal_opt**.
+* The original **apple_personal** entry is no longer listed and is therefore
+  no longer active on the device. The original compiled file remains preserved
+  locally at `~/KeyboardMigration-private/heliboard/`.
+* The standard English internal main dictionary remains present alongside the
+  optimised add-on.
+
+The dictionary type is additive (`apple_personal_opt`, not `main`), so this is
+consistent with HeliBoard's documented dictionary loading. The private app
+data remains inaccessible without root, so the on-device copy could not be
+hashed; the loaded-type UI is the available evidence.
+
+### Logcat check
+
+A read-only `adb logcat -d -b main,system,crash` scan covered the available
+12,414 log lines. No HeliBoard process, `BinaryDictionary`, dictionary-factory,
+`apple_personal`, load-failure, or AndroidRuntime entries were found. The crash
+buffer contained one unrelated older crash from `com.huckleberry_labs.app`
+(2026-12-10); it does not involve HeliBoard. No dictionary loading error was
+observed in the available log buffer.
+
 ## Runtime prediction settings
 
 HeliBoard Settings → Text correction showed:

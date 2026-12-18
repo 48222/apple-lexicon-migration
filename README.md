@@ -43,7 +43,10 @@ starting with Gboard on Android.
   and the operator observed its vocabulary in suggestions. A binary audit
   confirms all 7,369 words and weights and all 27,126 bigram associations are
   present; bigram weight strength is mostly collapsed by HeliBoard's 4-bit
-  delta.
+  delta. The separate `apple_personal_opt` English dictionary was subsequently
+  imported; HeliBoard lists it as the only `apple_personal` add-on, with the
+  standard English main dictionary still present and the original
+  `apple_personal` import no longer active on the device.
 - iCloud `.cdt` change records are parsed as synchronised user-dictionary
   (`UserDictionaryEntry`) entries; sync receipts are correctly reported as
   unsupported rather than extracted.

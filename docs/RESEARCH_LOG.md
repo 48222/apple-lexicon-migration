@@ -253,6 +253,29 @@ Full write-up:
 * **Not verified**: device import or prediction effectiveness of the optimised
   dictionary. No phone changes were made.
 
+## 2026-12-18 — Optimised HeliBoard dictionary device verification
+
+* **Confirmed (device/UI)**: after importing `apple_personal_opt_en.dict`,
+  HeliBoard 4.2 lists English (UK) as **Internal main dictionary,
+  apple_personal_opt**. The English detail screen lists the standard
+  **Internal main dictionary** and, under **Add-on dictionaries**, only
+  **apple_personal_opt**. The original `apple_personal` entry is no longer
+  listed or active on the device.
+* **Confirmed (device/UI)**: the optimised dictionary is additive
+  (`apple_personal_opt`, not `main`), so the standard English dictionary
+  remains enabled alongside it.
+* **Checked (logcat)**: a read-only scan of 12,414 available main/system/crash
+  log lines found no HeliBoard, BinaryDictionary, dictionary-factory,
+  `apple_personal`, load-failure or AndroidRuntime entries. The crash buffer
+  contained only an unrelated older `com.huckleberry_labs.app` crash from
+  2026-12-10.
+* **Not verified**: private on-device file hash or actual bigram prediction
+  effectiveness; the app is non-debuggable and controlled typing was excluded.
+* **Unaffected**: the original local export at
+  `~/KeyboardMigration-private/heliboard/` and the optimised export at
+  `~/KeyboardMigration-private/heliboard-optimised/` were not modified by the
+  verification.
+
 ## Next experiments
 
 * Controlled typing (see `docs/experiments/controlled_typing.md`) to confirm
