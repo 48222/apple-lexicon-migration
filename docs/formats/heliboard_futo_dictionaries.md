@@ -3,7 +3,9 @@
 > **Update 2026-12-18:** the recommended HeliBoard path is now implemented and
 > validated on the real extraction. See
 > [heliboard_export.md](heliboard_export.md) for the production output,
-> weight mapping and exact retention/loss counts.
+> weight mapping and exact retention/loss counts. FUTO user-history and
+> backup/restore limits are detailed in
+> [futo_user_history.md](futo_user_history.md).
 
 Status: **research note**, 2026-12-18. Source-level inspection only. No app was
 installed, no device was connected or modified, no fixture or exporter was

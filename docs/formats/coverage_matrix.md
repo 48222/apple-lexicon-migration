@@ -55,6 +55,7 @@ evidence, access constraints and the realistic migration matrix.
 | FUTO compiled `.dict` | **Source-confirmed, `.dict` only** | AOSP v2/v4 dictionary with unigrams and bigrams | Rejects `.combined`; one custom main dictionary per locale; no higher-order n-grams |
 | FUTO personal dictionary | **Source-confirmed** | Word, shortcut, locale, frequency 0–255 | Manual entry or crafted settings backup; normal file import is Japanese-only |
 | FUTO settings backup | **Internal snapshot** | `userdictionary.json`, `ext/*.dict`, `userdict/` user history, transformer models | Destructive restore; internal formats; not a documented public interchange format |
+| FUTO user-history v4 | **Format inspected; no writer** | Theoretically 1–4-grams; 123,826 Apple rows order-compatible, 95,332 under default caps | Historical/forgetting-curve entries do not persist arbitrary probabilities/counts; no existing 3/4-gram writer; 5-grams impossible; no supported import today |
 | FUTO transformer `.gguf` | **Separate model channel** | Trained per-locale transformer model | Not an Apple n-gram importer; training/authoring is separate |
 
 Recommendation and full evidence:
@@ -63,3 +64,5 @@ Recommendation and full evidence:
 [../experiments/heliboard-device-import-2026-12-18.md](../experiments/heliboard-device-import-2026-12-18.md).
 Bigram formula correction and optimised export:
 [../experiments/heliboard-bigram-optimisation-2026-12-18.md](../experiments/heliboard-bigram-optimisation-2026-12-18.md).
+FUTO user-history and backup details:
+[../formats/futo_user_history.md](../formats/futo_user_history.md).

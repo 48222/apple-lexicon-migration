@@ -276,6 +276,48 @@ Full write-up:
   `~/KeyboardMigration-private/heliboard-optimised/` were not modified by the
   verification.
 
+## 2026-12-18 — FUTO user-history format and backup assessment
+
+Source-level inspection only; no FUTO installation, backup restore, exporter or
+phone change. Full write-up:
+[formats/futo_user_history.md](formats/futo_user_history.md).
+
+* **Confirmed (source)**: FUTO user history is a v4 binary dictionary stored as
+  `files/UserHistoryDictionary.<locale>.dict/` with `.header` and `.body`
+  files. The header forces `USES_FORGETTING_CURVE=1` and
+  `HAS_HISTORICAL_INFO=1`.
+* **Confirmed (source)**: v4 supports unigram through quadgram entries
+  (`MAX_PREV_WORD_COUNT_FOR_N_GRAM = 3`), but default entry caps are 10k
+  unigrams and 30k each for bigrams/trigrams/quadgrams; maximum dictionary
+  size is 8 MiB.
+* **Confirmed (source)**: with historical info enabled, v4 encodes 1-byte
+  flags, 4-byte timestamp, 0-byte level and 2-byte count, but not the 8-bit
+  probability. JNI adds set level 0/count 1; normal update paths clamp count
+  to 0 because `OCCURRENCES_TO_RAISE_THE_LEVEL = 1`. Standard FUTO user
+  history is therefore a recency/forgetting-curve store, not an arbitrary
+  weighted-ngram store.
+* **Confirmed (source)**: FUTO's available `Ver4DictEncoder` has
+  `// TODO: Support ngram` and writes only bigrams; native `dicttoolkit`
+  `makedict` is an unimplemented stub. No existing tool can author v4
+  trigram/quadgram user-history files.
+* **Confirmed (source)**: settings restore always calls
+  `loadSettings(..., destructive=true)`. It deletes transformer models, ext
+  dictionaries, user-history directories, themes, clipboard, Rime and Mozc
+  before restoring only what is in the ZIP. A user-history-only backup would
+  therefore destroy existing imported dictionaries and neural models;
+  built-in APK dictionaries and omitted datastore/shared prefs survive.
+* **Quantified (real Apple data)**: 6,362 unigram, 28,970 bigram, 43,651
+  trigram, 44,843 quadgram and 41,833 5-gram rows. 123,826 rows (74.75 %) are
+  order-compatible with FUTO's 4-gram maximum; default caps reduce the
+  practical bound to 95,332 rows (57.5 %); 5-grams and the single empty row
+  are impossible.
+* **Quantified (actual supported import)**: **0 n-grams** today. The backup
+  restore path could copy a valid v4 userdict directory without root, but no
+  existing FUTO tool can generate one with trigrams/4-grams, and historical
+  weight/count semantics are not a faithful Apple transfer.
+* **Not verified**: any FUTO restore or on-device prediction effect. No
+  backup was produced or restored.
+
 ## Next experiments
 
 * Controlled typing (see `docs/experiments/controlled_typing.md`) to confirm
