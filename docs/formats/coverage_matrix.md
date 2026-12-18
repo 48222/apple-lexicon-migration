@@ -31,3 +31,15 @@ They do not contribute records and do not mark the extraction complete
 vacuously. Only `dynamic-lexicon.dat`, `TextReplacements.db`,
 `LocalDictionary`, `dynamic-counts.dat` (counters, not vocabulary) and iCloud
 `.cdt` change records produce structured output.
+
+## Gboard destination support (target-side, 2026-12-18)
+
+| Target store | Support | What can cross | Limits |
+|---|---|---|---|
+| Gboard Personal Dictionary (`PersonalDictionary.db`) | **Import/export verified** | `word`, `shortcut`, `language_tag`, `pos_tag` | No frequency, timestamp, score, weight, token ID or n-gram columns |
+| Gboard v1/v2 ZIP importer | **APK-confirmed** | Same four fields; ZIP or plain text | Every ZIP member is parsed; no weighted fields |
+| Gboard learned user history (`DynamicLm`) | **Internal only** | Nothing via a user import | Native protobuf cache populated by typing; no public/exported import API found |
+| Gboard Android backup (`BackupAgent`) | **Provider-confirmed; payload inferred** | Gboard's own `personal_dictionary`, `user_history`, `theme`, `blocklist`, `clipboard`, `expression_history` | Cloud/D2D restore only; no local file; flag-gated; 5/25 MiB quota; not an Apple-data import path |
+
+See [gboard_personalisation.md](gboard_personalisation.md) for device
+evidence, access constraints and the realistic migration matrix.

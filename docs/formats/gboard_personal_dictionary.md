@@ -37,8 +37,26 @@ UTF-8, no BOM, LF line endings, every line (including the last) terminated.
 The three-column v1 layout (`shortcut\tword\tlocale`) is not produced by the
 captured device (which emits v2). v1 remains best-effort and unverified.
 
+## Import semantics (confirmed from the installed Gboard APK)
+
+The device importer accepts both `application/zip` and `text/plain` through
+the system file picker. For ZIP input it iterates **every** member, not only
+`dictionary.txt`. It recognises the v2 four-column and three-column headers,
+the v1 header, and a legacy headerless two/three-column format (defaulted to
+`ja-JP`). The only fields mapped are `shortcut`, `word`, `language_tag` and
+`pos_tag`; empty words are skipped and duplicates are collapsed by exact
+`word + shortcut + locale`.
+
+There is **no frequency, count, timestamp, score or weight field** in the
+import path or in Gboard's `PersonalDictionary.db` schema. Apple usage
+counts, prediction scores and n-grams cannot be represented by this format.
+See [gboard_personalisation.md](gboard_personalisation.md) for the target-side
+storage, backup and access findings.
+
 ## Practical limits
 
-Not yet measured on-device. The current full export is ~7.2k rows / 75 KB
-uncompressed and imports as a single archive; use `split_for_import` only if
-a device rejects a large archive.
+The current full export is 7,238 rows / ~75 KB uncompressed and imports as a
+single archive; use `split_for_import` only if a device rejects a large
+archive. On the investigated HONOR device the imported rows were stored under
+**All languages** because every row had an empty `language_tag` and
+`pos_tag`; the enabled English (UK) dictionary reported no words.

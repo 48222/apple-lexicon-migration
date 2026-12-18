@@ -96,6 +96,8 @@ Community documentation describes both v1 (shortcut, word, locale) and v2 (short
 
 Validation: inspect archive path/member count, header and field counts; round-trip through a parser; test Unicode, no-shortcut words, shortcuts, duplicates, unsupported rows; test actual Gboard import on Android using a tiny synthetic dictionary first. Measure whether entries surface in suggestions and autocorrect in a controlled test. Then test a larger batch, document practical limits, backup the existing Gboard dictionary, and avoid duplicate imports. A ZIP that passes local checks is not proof of on-device compatibility.
 
+Target-side investigation (2026-12-18) confirmed that Gboard's personal-dictionary database and v1/v2 importer carry only `word`, `shortcut`, `language_tag` and `pos_tag`; Apple frequencies, timestamps, scores, token IDs and n-grams are not representable. Gboard's learned user history is an app-private native model with no supported user import, and its Android backup provider is a cloud/device-transfer mechanism rather than a local file. See `docs/formats/gboard_personalisation.md`.
+
 ## 7. Milestones and acceptance gates
 
 | Milestone | Deliverable | Acceptance gate |

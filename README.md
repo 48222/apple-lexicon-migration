@@ -43,7 +43,15 @@ starting with Gboard on Android.
 
 - **Gboard v1** is not produced by the captured device and remains
   unverified; v2 is the supported export.
-- **On-device import of large archives** is not yet verified end to end.
+- **On-device import of large archives** has been verified once: 7,238 rows
+  imported with 100 % retention, but all rows had empty language/POS tags and
+  appeared under **All languages**.
+- **Gboard's own import is vocabulary-only.** Target-side inspection confirms
+  that neither the personal-dictionary database nor its v1/v2 importer has
+  fields for Apple frequencies, timestamps, prediction scores, token IDs or
+  n-grams. Gboard's learned user history is an app-private native model; no
+  supported import path was found. See
+  [docs/formats/gboard_personalisation.md](docs/formats/gboard_personalisation.md).
 - **Field semantics** of DynamicDictionary-9 (count encoding, timestamp epoch,
   prefix bytes) are hypotheses; the layout is validated but meaning is not.
 - The **body** of `dynamic.dat`, `meta.dat`, `tags.dat`, the AppleSpell
@@ -88,6 +96,7 @@ to an operator-chosen private directory (owner-only permissions).
 - [Project plan](docs/PROJECT_PLAN.md)
 - [DynamicDictionary-9 layout (validated)](docs/formats/dynamic_dictionary_9.md)
 - [Gboard PersonalDictionary v2 format](docs/formats/gboard_personal_dictionary.md)
+- [Gboard personalisation, import and backup](docs/formats/gboard_personalisation.md)
 - [iCloud dictionaries investigation](docs/formats/icloud_dictionaries.md)
 - [Artefact coverage matrix](docs/formats/coverage_matrix.md)
 - [Controlled typing experiments](docs/experiments/controlled_typing.md)
