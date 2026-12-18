@@ -437,6 +437,37 @@ write-up:
   app-specific directory by scoped storage; read-only ADB shell retrieval was
   used instead.
 
+## 2026-12-18 — Apple-to-FUTO prediction weight mapping
+
+Offline mapping research using the complete existing English Apple dataset and
+the native v4 writer/decoder. Full write-up:
+[experiments/futo-weight-mapping-2026-12-18.md](experiments/futo-weight-mapping-2026-12-18.md).
+
+* **Confirmed (aggregate)**: Apple unigram `score_raw` correlates positively with
+  `usageCount` (Spearman 0.5076). Usage count correlates better with FUTO's
+  standard dictionary `f` (0.4198) than unigram score does (0.1948).
+* **Selected mapping**: unigram `usageCount` rank → the standard `main_en.dict`
+  `f` distribution; n-grams use `encode_raw_probability(score / (score + 700))`.
+  K=700 minimised the pooled median and mean absolute delta against the standard
+  dictionary unigram weight of the same target words.
+* **Confirmed (native readback)**: the optimised separate archive contains
+  7,296 unigrams and 116,404 unique 2- to 4-grams with **0 missing and 0 weight
+  mismatches**. Existing archive and phone dictionary were not changed.
+* **Measured improvement (offline)**: within-context pairwise ranking rose from
+  0.503/0.505/0.515 to 0.970/0.962/0.961; top-1 context match rose to 100 % for
+  all orders; global n-gram Spearman rose from 0.0062 to 0.9988; unigram
+  Spearman vs usage rose to 0.99999; unigram MAE vs standard `f` fell from 68.83
+  to 23.14.
+* **Competition**: imported unigram median 116 matches standard median 115.
+  Optimised exact n-grams exceeded the standard target `f` for 58.3 % of
+  bigrams, 47.8 % of trigrams and 45.6 % of 4-grams.
+* **Transformer caveat**: FUTO bundles `ml4_q6_k.gguf` and enables transformer
+  prediction by default; `shouldPassThroughToLegacy()` can bypass legacy
+  dictionary suggestions. The transformer was not run offline.
+* **Not verified**: device import of the optimised archive, controlled typing,
+  everyday suggestion quality, or prediction gain while the transformer is
+  active. Offline rank agreement is not evidence of better prediction.
+
 ## Next experiments
 
 * Controlled typing (see `docs/experiments/controlled_typing.md`) to confirm
