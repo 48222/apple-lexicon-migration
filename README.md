@@ -80,9 +80,13 @@ starting with Gboard on Android.
   user-history format can hold up to 4-grams, but the standard header forces
   historical/forgetting-curve entries that do not persist arbitrary 8-bit
   probabilities or general usage counts. Existing FUTO tooling writes only
-  bigrams and the native `makedict` is a stub. A user-history-only backup also
-  destructively removes existing ext dictionaries and neural models. See
-  [docs/formats/futo_user_history.md](docs/formats/futo_user_history.md).
+  bigrams and the native `makedict` is a stub. A host build of the native core
+  confirmed that a **non-historical** v4 container can carry exact 8-bit
+  unigram–4-gram weights, but FUTO's external resource loader rejects v4 files
+  and no supported non-destructive delivery path exists. A user-history-only
+  backup also destructively removes existing ext dictionaries. See
+  [docs/formats/futo_user_history.md](docs/formats/futo_user_history.md) and
+  [docs/formats/futo_v4_native_feasibility.md](docs/formats/futo_v4_native_feasibility.md).
 - **Field semantics** of DynamicDictionary-9 (count encoding, timestamp epoch,
   prefix bytes) are hypotheses; the layout is validated but meaning is not.
 - The **body** of `dynamic.dat`, `meta.dat`, `tags.dat`, the AppleSpell
@@ -133,6 +137,7 @@ to an operator-chosen private directory (owner-only permissions).
 - [HeliBoard device import and binary retention](docs/experiments/heliboard-device-import-2026-12-18.md)
 - [HeliBoard bigram-weight retention and optimisation](docs/experiments/heliboard-bigram-optimisation-2026-12-18.md)
 - [FUTO user-history dictionary and backup/restore](docs/formats/futo_user_history.md)
+- [FUTO native v4 generation and loading feasibility](docs/formats/futo_v4_native_feasibility.md)
 - [iCloud dictionaries investigation](docs/formats/icloud_dictionaries.md)
 - [Artefact coverage matrix](docs/formats/coverage_matrix.md)
 - [Controlled typing experiments](docs/experiments/controlled_typing.md)

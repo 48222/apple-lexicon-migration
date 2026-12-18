@@ -318,6 +318,58 @@ phone change. Full write-up:
 * **Not verified**: any FUTO restore or on-device prediction effect. No
   backup was produced or restored.
 
+## 2026-12-18 — FUTO native v4 generation and loading feasibility
+
+Host-side source inspection, upstream native build and private local validation;
+no FUTO installation, phone change, restore, synthetic fixture or production
+exporter. Full write-up:
+[formats/futo_v4_native_feasibility.md](formats/futo_v4_native_feasibility.md).
+
+* **Confirmed (host build)**: the upstream native core at `0e47cda` configures
+  with its existing CMake project (`EXT_BUILD=ON`) and builds as
+  `jni_latinime_common_static` on macOS. A private host driver using only
+  upstream classes authored and re-opened valid v4 directories. No FUTO code
+  was copied into this repository.
+* **Confirmed (host)**: a non-historical v4 dictionary
+  (`HAS_HISTORICAL_INFO=0`, `USES_FORGETTING_CURVE=0`) preserves exact 8-bit
+  weights for unigrams, bigrams, trigrams and 4-grams. The English extraction
+  produced 7,296 unigrams and 116,404 unique 2- to 4-grams; all round-tripped
+  with 0 missing entries and 0 weight mismatches over the full 1–255 range.
+  A plain flush body was 2,872,539 B and a GC-flush body 2,829,697 B, below the
+  8 MiB limit.
+* **Confirmed (source and host)**: with `HAS_HISTORICAL_INFO=1`, the entry
+  layout stores flags, timestamp, 0-byte level and 16-bit count, not an 8-bit
+  probability. Disabling the forgetting curve does not change that layout.
+  Input unigram/4-gram probabilities 255/200 read back as context-derived
+  values (`-1` and `7` in the host test), so the proposed historical +
+  no-forgetting variant cannot preserve arbitrary weights.
+* **Confirmed (source and host)**: v4 is a directory. FUTO's external `.dict`
+  resource importer copies a single file, and the native file policy explicitly
+  rejects v4 files. A host call with the generated `.header` file returned no
+  dictionary. Only internal dynamic dictionaries (`UserHistoryDictionary`) open
+  v4 directories; there is no supported non-destructive delivery path.
+* **Confirmed (source)**: `DictionaryFactory` adds a custom main dictionary
+  without checking `isValidDictionary()` or falling back to the built-in main
+  dictionary, so an imported v4 file could shadow the built-in with an invalid
+  resource. This was not tested on a device.
+* **Confirmed (source and host)**: the native prediction scoring entry point
+  (`getWordAttributesInContext`) walks up to three previous words. A host call
+  to that exact method returned a stored 4-gram weight exactly (213/213).
+  On-device ranking and transformer interaction were not measured.
+* **Confirmed (source)**: `AllNgramTypes::ASCENDING` omits `Quadgram`, so
+  `QUADGRAM_COUNT` and `MAX_QUADGRAM_ENTRY_COUNT` are never written or read.
+  In a decaying dictionary, GC therefore truncates quadgrams against an
+  effective maximum of 0. Non-decaying dictionaries skip truncation.
+* **Confirmed (host)**: after GC the header's bigram/trigram counts were
+  52,818/82,734 although the actual unique counts were 28,223/43,410; GC counts
+  intermediate trie prefix nodes. Header counts are not an exact inventory.
+* **Quantified (real Apple data)**: 2,021 exact duplicate n-gram rows, 43
+  distinct n-gram tokens absent from the vocabulary, maximum word length 43 and
+  maximum token length 18. The order-1–4 unique entries fit in the measured
+  container; 5-grams and the empty row remain impossible.
+* **Not verified**: any device import, destructive restore, or actual
+  higher-order prediction effect.
+
 ## Next experiments
 
 * Controlled typing (see `docs/experiments/controlled_typing.md`) to confirm

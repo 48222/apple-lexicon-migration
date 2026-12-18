@@ -4,6 +4,16 @@ Status: **research note**, 2026-12-18. Source-level inspection only. No
 application was installed, no backup was restored, no exporter was written,
 and no device was modified. No vocabulary is reproduced here.
 
+> **2026-12-18 addendum:** a host build of the pinned native core subsequently
+> confirmed that a **non-historical** v4 dictionary
+> (`HAS_HISTORICAL_INFO=0`) can store exact 8-bit weights for unigrams through
+> 4-grams, but `HAS_HISTORICAL_INFO=1` (even with
+> `USES_FORGETTING_CURVE=0`) does not store an arbitrary probability. It also
+> found an upstream `AllNgramTypes` omission that makes decaying GC treat the
+> quadgram limit as zero, and confirmed that FUTO's external `.dict` resource
+> loader rejects v4 files. No supported non-destructive delivery path exists.
+> See [futo_v4_native_feasibility.md](futo_v4_native_feasibility.md).
+
 ## Sources inspected
 
 | Item | Revision |
@@ -59,7 +69,7 @@ unigram, bigram, trigram and quadgram.
 | Default max unigram entries | 10,000 |
 | Default max bigram entries | 30,000 |
 | Default max trigram entries | 30,000 |
-| Default max quadgram entries | 30,000 |
+| Default max quadgram entries | 30,000 declared, but effectively 0 in decaying GC* |
 | Maximum word length | 48 code points |
 | Probabilities | 8-bit `0..255` when non-historical |
 | Historical timestamp | 32-bit seconds |
@@ -72,6 +82,12 @@ unigram, bigram, trigram and quadgram.
 The max entry counts can be overridden by header attributes, but the 8 MiB
 format ceiling still applies. The default counts matter because the user
 history is a decaying dictionary and will be pruned toward those limits.
+
+\* At the pinned revision, `AllNgramTypes::ASCENDING` omits `Quadgram`, so
+`HeaderPolicy::readMaxNgramCounts()` never reads `MAX_QUADGRAM_ENTRY_COUNT`.
+Decaying GC therefore truncates quadgrams against an effective maximum of 0.
+Non-decaying dictionaries skip truncation and retain quadgrams. See
+[futo_v4_native_feasibility.md](futo_v4_native_feasibility.md).
 
 ## 3. Weighted entries and historical information
 
@@ -250,7 +266,10 @@ Command 'makedict' has not been implemented yet.
 
 The combined-format `FusionDictionary` does not provide a general 3/4-gram
 authoring path. The app's native `BinaryDictionary.addNgramEntry` can create
-such entries at runtime, but it is not exposed as an offline import tool.
+such entries at runtime, and a host build of the native core can also invoke the
+same method to author a non-historical v4 directory (see
+[futo_v4_native_feasibility.md](futo_v4_native_feasibility.md)). It is still not
+exposed as a supported offline import tool.
 
 ### Through backup/restore
 
@@ -269,6 +288,13 @@ backup/restore is a plausible non-root delivery mechanism. But:
 So the realistic current count through existing mechanisms is **0 n-grams**,
 not 95,332. The 95,332 figure is a capacity estimate for a future custom v4
 writer, not a currently supported import path.
+
+The later host-side validation shows a sharper split: a **non-historical** v4
+directory can carry exact 8-bit 1- to 4-gram weights and fits the Apple data,
+but FUTO's external resource loader rejects v4 files and no supported
+non-destructive directory delivery exists. A historical v4 directory can be
+delivered only through the destructive `userdict/` restore route and still does
+not store arbitrary probabilities.
 
 ## 7. Preservation matrix
 
@@ -292,15 +318,22 @@ the restore path is not additive.
   path while `HAS_HISTORICAL_INFO=1`; the standard user history is a
   forgetting-curve model.
 * 5-grams (41,833 rows) are structurally impossible.
-* Under default caps, at most 95,332 of 165,660 rows (57.5 %) could fit by order
-  and count; 123,826 (74.75 %) would fit by order alone if caps were raised.
-* Existing FUTO tooling cannot author trigrams or 4-grams, so no Apple-derived
-  user-history dictionary can be built with supported tooling today.
+* Under the declared caps, 95,332 of 165,660 rows (57.5 %) would fit; however,
+  the pinned revision's `AllNgramTypes` omission makes decaying GC treat the
+  quadgram maximum as 0, so the actual decaying-user-history bound is lower.
+  Non-decaying dictionaries skip truncation and are not affected.
+* Existing shipped FUTO tooling cannot author trigrams or 4-grams. A host build
+  over the existing native API can author a **non-historical** v4 directory
+  with exact 1- to 4-gram weights, but this is not a supported user-facing
+  generator.
+* FUTO's external resource loader rejects v4 files; v4 directories are only
+  opened by internal dynamic dictionaries. There is no supported
+  non-destructive delivery path for a non-historical v4 dictionary.
 * FUTO's backup/restore could copy a valid userdict directory without root,
   but restore is destructive and a user-history-only backup would delete
   imported dictionaries, neural models, themes and other resources.
-* No migration should be attempted until a v4 writer/validator and a
-  non-destructive or full-backup preservation strategy exist.
+* No migration should be attempted until a v4 writer/validator, a supported
+  loader and a non-destructive or full-backup preservation strategy exist.
 
 ## 9. Suggested next work (not implemented)
 
