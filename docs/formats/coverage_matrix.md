@@ -48,7 +48,7 @@ evidence, access constraints and the realistic migration matrix.
 
 | Target store | Support | What can cross | Limits |
 |---|---|---|---|
-| HeliBoard combined wordlist | **Production export implemented and validated (2026-12-18)** | 7,323 native words + 46 support words, 27,126 bigrams across 11 locales; `word=...,f=...,bigram=...` | Bigrams only; 8-bit unigram and 4-bit bigram delta; no timestamps; 4 words + 1,152 bigrams quarantined for comma/equals; 136,690 n-gram rows not representable |
+| HeliBoard combined wordlist | **Device import confirmed and binary-audited (2026-12-18)** | 7,323 native words + 46 support words, 27,126 bigrams across 11 locales; all 7,369 words/weights and all 27,126 bigram associations present in compiled dictionaries | Bigrams only; 8-bit unigram and 4-bit bigram delta; only 139/27,126 bigram weights reconstruct exactly (26,727 zero-delta); 4 words + 1,152 bigrams quarantined; 136,690 n-gram rows not representable |
 | HeliBoard binary `.dict` | **Source-confirmed** | AOSP v2 dictionary with unigrams and bigrams | Same quantisation; higher-order n-grams unsupported |
 | HeliBoard personal dictionary | **Source-confirmed** | Word, shortcut, locale, weight 0–255 | Manual entry; no general bulk file import; weight scaled 250→160 |
 | HeliBoard user-history backup | **Internal snapshot** | Its own v4 user-history files (up to 4-grams) | Not a public import format; whole-profile restore |
@@ -59,4 +59,5 @@ evidence, access constraints and the realistic migration matrix.
 
 Recommendation and full evidence:
 [heliboard_futo_dictionaries.md](heliboard_futo_dictionaries.md). Export methodology and real-data counts:
-[heliboard_export.md](heliboard_export.md).
+[heliboard_export.md](heliboard_export.md). Device import and binary retention:
+[../experiments/heliboard-device-import-2026-12-18.md](../experiments/heliboard-device-import-2026-12-18.md).

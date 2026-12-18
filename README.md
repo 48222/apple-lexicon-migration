@@ -39,9 +39,11 @@ starting with Gboard on Android.
   `shortcut\tword\tlanguage_tag\tpos_tag` rows (UTF-8, LF, no BOM).
 - **HeliBoard** export writes additive `apple_personal` dictionaries for all
   11 Apple locales: 7,323 native words plus 46 bigram-support words, and
-  27,126 bigrams. The output is compiled and header-validated with the
-  compatible AOSP `dicttool`; all unrepresentable rows are quarantined and
-  counted, never silently dropped.
+  27,126 bigrams. The English `.dict` has been imported on the HONOR device
+  and the operator observed its vocabulary in suggestions. A binary audit
+  confirms all 7,369 words and weights and all 27,126 bigram associations are
+  present; bigram weight strength is mostly collapsed by HeliBoard's 4-bit
+  delta.
 - iCloud `.cdt` change records are parsed as synchronised user-dictionary
   (`UserDictionaryEntry`) entries; sync receipts are correctly reported as
   unsupported rather than extracted.
@@ -59,6 +61,12 @@ starting with Gboard on Android.
   n-grams. Gboard's learned user history is an app-private native model; no
   supported import path was found. See
   [docs/formats/gboard_personalisation.md](docs/formats/gboard_personalisation.md).
+- **HeliBoard bigram weights are lossy.** A compiled dictionary retains every
+  word weight and every source→target bigram association, but only 139 of
+  27,126 bigram weights reconstruct exactly; 26,727 are stored with a zero
+  4-bit delta. Unigram suggestions are device-confirmed, but bigram prediction
+  effectiveness has not been independently measured. See
+  [docs/experiments/heliboard-device-import-2026-12-18.md](docs/experiments/heliboard-device-import-2026-12-18.md).
 - **Field semantics** of DynamicDictionary-9 (count encoding, timestamp epoch,
   prefix bytes) are hypotheses; the layout is validated but meaning is not.
 - The **body** of `dynamic.dat`, `meta.dat`, `tags.dat`, the AppleSpell
@@ -106,6 +114,7 @@ to an operator-chosen private directory (owner-only permissions).
 - [Gboard personalisation, import and backup](docs/formats/gboard_personalisation.md)
 - [HeliBoard and FUTO Keyboard dictionary assessment](docs/formats/heliboard_futo_dictionaries.md)
 - [HeliBoard production export and weight mapping](docs/formats/heliboard_export.md)
+- [HeliBoard device import and binary retention](docs/experiments/heliboard-device-import-2026-12-18.md)
 - [iCloud dictionaries investigation](docs/formats/icloud_dictionaries.md)
 - [Artefact coverage matrix](docs/formats/coverage_matrix.md)
 - [Controlled typing experiments](docs/experiments/controlled_typing.md)

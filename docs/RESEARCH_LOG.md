@@ -186,6 +186,36 @@ method and counts: [formats/heliboard_export.md](formats/heliboard_export.md).
 * **Not performed**: device import into HeliBoard. The `.dict` files are
   compiled and validated but have not yet been imported on the phone.
 
+## 2026-12-18 — HeliBoard device import and binary retention
+
+Read-only device diagnostics plus a compatible AOSP v2 binary audit. Full
+write-up:
+[experiments/heliboard-device-import-2026-12-18.md](experiments/heliboard-device-import-2026-12-18.md).
+
+* **Confirmed (device/UI)**: the operator imported `apple_personal_en.dict`
+  into HeliBoard 4.2 on the HONOR device and observed imported vocabulary in
+  suggestions. HeliBoard’s Dictionaries UI lists `apple_personal` as an add-on
+  dictionary for English (UK), with the standard internal main dictionary
+  still present.
+* **Confirmed (device/UI)**: HeliBoard is the active IME; Text correction
+  shows Show correction suggestions, Personalised suggestions and Next-word
+  suggestions all checked.
+* **Confirmed (binary audit)**: across all 11 locales, all 7,369 exported
+  words and all 7,369 word weights are present exactly; all 27,126 exported
+  bigram associations are present with 0 missing or extra pairs and 0 missing
+  targets.
+* **Confirmed (binary audit)**: only 139 of 27,126 bigram weights reconstruct
+  exactly. Mean absolute error is 115.418, maximum 250, and 26,727 bigrams
+  store a zero 4-bit delta. Associations survive; bigram weight strength does
+  not.
+* **Not verified**: actual bigram prediction influence/ranking. This would
+  require controlled typing, which was excluded. The device-observed
+  suggestion behaviour confirms unigram effectiveness, not bigram
+  effectiveness.
+* **Access limitation**: HeliBoard is non-debuggable and its private data
+  directory is denied to the ADB shell, so the on-device copy could not be
+  hashed; import recognition was established through HeliBoard’s UI.
+
 ## Next experiments
 
 * Controlled typing (see `docs/experiments/controlled_typing.md`) to confirm

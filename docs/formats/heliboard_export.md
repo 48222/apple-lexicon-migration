@@ -171,6 +171,29 @@ host library not present on this Mac. The compile and header gates above are
 the compatible-tooling validation; no claim is made that the native `info`
 walk was performed.
 
+## Device import and binary retention (2026-12-18)
+
+The operator imported `apple_personal_en.dict` into HeliBoard 4.2 on the HONOR
+device and observed imported vocabulary in suggestions. HeliBoard’s
+Dictionaries UI lists **apple_personal** as an add-on dictionary for English
+(UK), and **Next-word suggestions** is enabled.
+
+A binary audit with the compatible AOSP v2 decoder confirmed:
+
+* 7,369 / 7,369 combined words are present in the compiled dictionaries;
+* 7,369 / 7,369 unigram weights are preserved exactly;
+* 27,126 / 27,126 bigram associations are present, with 0 missing or extra
+  pairs and 0 missing targets;
+* only 139 / 27,126 bigram weights reconstruct exactly, with mean absolute
+  error 115.418 and 26,727 bigrams stored with a zero 4-bit delta.
+
+So the compiled dictionaries retain every word weight and every bigram
+association, but they do **not** retain most bigram weight strength. HeliBoard
+unigram suggestions are confirmed; bigram prediction is enabled and eligible,
+but its actual ranking effectiveness has not been independently measured.
+Full device and binary evidence:
+[../experiments/heliboard-device-import-2026-12-18.md](../experiments/heliboard-device-import-2026-12-18.md).
+
 ## Import instructions
 
 See the generated `IMPORT.txt`. In short:
