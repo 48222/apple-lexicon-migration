@@ -32,6 +32,11 @@ invoked as a standalone generator for a v4 dictionary that:
 The practical blocker is therefore **delivery and loading**, not native
 generation capacity.
 
+> **Follow-up:** a separate local FUTO modification now designs a validated,
+> non-destructive archive import beside the built-in dictionary. It passed
+> native and JVM validation but was not built into an APK or device-tested. See
+> [futo_v4_non_destructive_import.md](futo_v4_non_destructive_import.md).
+
 ## Method
 
 1. Cloned the pinned FUTO revision into `/tmp` and inspected the v4 structure,

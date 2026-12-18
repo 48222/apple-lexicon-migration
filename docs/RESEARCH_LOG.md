@@ -370,6 +370,42 @@ exporter. Full write-up:
 * **Not verified**: any device import, destructive restore, or actual
   higher-order prediction effect.
 
+## 2026-12-18 — FUTO non-destructive v4 import design
+
+Local FUTO-specific modification in a separate checkout; no phone install,
+backup restore or Apple-repository code change. Full write-up:
+[formats/futo_v4_non_destructive_import.md](formats/futo_v4_non_destructive_import.md).
+
+* **Implemented (separate FUTO branch)**: a new imported-v4 resource type,
+  manifest ZIP format, transaction extraction, native directory validation,
+  additional read-only main-dictionary collection member, per-language settings
+  row and independent removal. FUTO branch commit `c658cf7ad`; patch kept
+  outside this repository.
+* **Confirmed (real dictionary)**: the existing real Apple-derived v4 directory
+  was packaged unchanged with a manifest and SHA-256 values. The packaged
+  header/body opened through FUTO's native v4 directory loader with format 403,
+  `HAS_HISTORICAL_INFO=0`, `USES_FORGETTING_CURVE=0` and locale `en`.
+* **Confirmed (JVM test doubles)**: archive inspection, activation, invalid
+  replacement rejection with rollback, staging cleanup, directory replacement,
+  independent removal, and preservation of unrelated transformer/user-history
+  sentinels all passed. The test caught and fixed two real defects: the native
+  loader's directory-basename requirement and a leaked staging directory.
+* **Confirmed (source)**: imported dictionaries are added beside the built-in
+  main dictionary and are never registered as user-history dictionaries, so
+  user-history pruning cannot touch them. Removal deletes only the imported
+  directory and its two preference keys.
+* **Blocked (local build)**: full Android compilation could not complete
+  because the checkout lacks the locally supplied `mozc-release`,
+  `rime-release` and `futo-swipe-release` AARs. The new manager compiled
+  separately; Compose/UI edits were reviewed but not compiled by the full
+  Android toolchain.
+* **Licensing**: FUTO Source First License 1.1-kb permits non-commercial
+  modification with a prominent modification notice and retained upstream
+  notices. The separate checkout includes `V4_IMPORT_MODIFICATIONS.md`; no
+  FUTO source or patch is committed here.
+* **Not verified**: APK build, device activation, removal on device, prediction
+  ranking, transformer interaction, or backup inclusion.
+
 ## Next experiments
 
 * Controlled typing (see `docs/experiments/controlled_typing.md`) to confirm
