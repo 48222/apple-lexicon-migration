@@ -468,6 +468,42 @@ the native v4 writer/decoder. Full write-up:
   everyday suggestion quality, or prediction gain while the transformer is
   active. Offline rank agreement is not evidence of better prediction.
 
+## 2026-12-18 — Optimised dictionary device integrity and transformer interaction
+
+Read-only device verification after importing `apple-en-optimised.v4.zip`, plus
+source inspection of the transformer merge path. Full write-up:
+[experiments/futo-optimised-device-transformer-2026-12-18.md](experiments/futo-optimised-device-transformer-2026-12-18.md).
+
+* **Confirmed (device)**: the optimised header/body are byte-identical to the
+  archive (176 B / 2,829,697 B). Native readback found 0 missing entries and 0
+  weight mismatches across 7,296 unigrams, 28,223 bigrams, 43,410 trigrams and
+  44,771 4-grams.
+* **Confirmed (device)**: the running FUTO process has the optimised header/body
+  and `ml4_q6_k.gguf` mmapped simultaneously. The separate user-history
+  dictionary remains intact. No package-scoped fatal, JNI or dictionary errors
+  were observed.
+* **Confirmed (source)**: with the transformer enabled, `GeneralIME` computes
+  both transformer and dictionary suggestions and
+  `LanguageModelFacilitator.processAndMergeSuggestions()` merges them. The
+  transformer does not normally erase the dictionary path.
+* **Confirmed (source)**: `binary_dict_result_weight` controls merge weighting
+  (default 3.4). `NEGATIVE_INFINITY` leaves dictionary only;
+  `POSITIVE_INFINITY` leaves transformer only; finite positive values include
+  both.
+* **Confirmed (source)**: the transformer path is bypassed when
+  `pref_key_use_transformer_lm=false`, when no model exists for the locale, after
+  more than five consecutive timeouts, for batch/update input styles, email
+  fields, disconnected input, or non-QWERTY layouts with
+  `allow_transformer_lm_on_non_qwerty=false`.
+* **Existing settings**: disabling transformer prediction, lowering transformer
+  strength, or using a non-QWERTY layout with the default non-QWERTY setting
+  allows imported contextual predictions without app modification. The
+  `next_word_prediction` default is true and gates non-composing next-word lookup
+  when the transformer is off.
+* **Not verified**: actual suggestion ranking, merge outcomes, controlled typing
+  or everyday prediction quality. No setting was changed and no controlled test
+  was run.
+
 ## Next experiments
 
 * Controlled typing (see `docs/experiments/controlled_typing.md`) to confirm

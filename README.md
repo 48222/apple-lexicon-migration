@@ -145,6 +145,7 @@ to an operator-chosen private directory (owner-only permissions).
 - [FUTO non-destructive v4 import design](docs/formats/futo_v4_non_destructive_import.md)
 - [FUTO imported-v4 device verification](docs/experiments/futo-v4-device-verification-2026-12-18.md)
 - [Apple-to-FUTO prediction weight mapping](docs/experiments/futo-weight-mapping-2026-12-18.md)
+- [FUTO optimised dictionary and transformer interaction](docs/experiments/futo-optimised-device-transformer-2026-12-18.md)
 - [iCloud dictionaries investigation](docs/formats/icloud_dictionaries.md)
 - [Artefact coverage matrix](docs/formats/coverage_matrix.md)
 - [Controlled typing experiments](docs/experiments/controlled_typing.md)
