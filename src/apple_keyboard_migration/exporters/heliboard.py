@@ -298,9 +298,7 @@ def bigram_frequency_for_delta(target_unigram_weight: int, desired_delta: int) -
     return WEIGHT_MAX
 
 
-def context_rank_bigram_frequency(
-    target_unigram_weight: int, desired_probability: float
-) -> int:
+def context_rank_bigram_frequency(target_unigram_weight: int, desired_probability: float) -> int:
     """Pick the achievable delta whose decoded probability is closest to the target."""
     best_delta = min(
         range(16),
@@ -384,9 +382,7 @@ def load_vocabulary(path: Path) -> list[VocabularyEntry]:
         try:
             usage_count = int(native["usageCount"])
         except (TypeError, ValueError) as exc:
-            raise HeliBoardExportError(
-                f"{path}:{lineno}: usageCount is not an integer"
-            ) from exc
+            raise HeliBoardExportError(f"{path}:{lineno}: usageCount is not an integer") from exc
         if usage_count < 0:
             raise HeliBoardExportError(f"{path}:{lineno}: negative usageCount")
         entries.append(
@@ -409,9 +405,7 @@ def load_ngrams(path: Path) -> list[NgramEntry]:
         try:
             token_count_int = int(token_count)
         except (TypeError, ValueError) as exc:
-            raise HeliBoardExportError(
-                f"{path}:{lineno}: token_count is not an integer"
-            ) from exc
+            raise HeliBoardExportError(f"{path}:{lineno}: token_count is not an integer") from exc
         if not isinstance(locale, str) or not valid_locale(locale):
             raise HeliBoardExportError(f"{path}:{lineno}: missing or invalid locale")
         if not isinstance(ngram, str) or ngram == "":
@@ -555,10 +549,7 @@ def parse_combined_file(
         else:
             raise HeliBoardExportError(f"{path}:{lineno}: unexpected line")
     missing_targets = {
-        target
-        for targets in bigrams.values()
-        for target in targets
-        if target not in words
+        target for targets in bigrams.values() for target in targets if target not in words
     }
     if missing_targets:
         raise HeliBoardExportError(
@@ -602,9 +593,7 @@ def _write_combined(
     with open(path, "w", encoding="utf-8", newline="\n") as handle:
         handle.write("".join(lines))
     _private_file(path)
-    return parse_combined_file(
-        path, expected_locale=locale, expected_type=dictionary_type
-    )
+    return parse_combined_file(path, expected_locale=locale, expected_type=dictionary_type)
 
 
 def _dicttool_validate(
@@ -897,9 +886,7 @@ def write_heliboard_export(
     for locale, entries in bigram_map.items():
         words = words_by_locale[locale]
         for (source_word, target_word), score in entries.items():
-            if not include_support_words and (
-                source_word not in words or target_word not in words
-            ):
+            if not include_support_words and (source_word not in words or target_word not in words):
                 bigram_quarantine_by_locale[locale] += 1
                 quarantine.append(
                     QuarantineEntry(
@@ -944,9 +931,7 @@ def write_heliboard_export(
                 for target_word, score in items:
                     weight = score_to_weight(score, min_score, max_score)
                     bigrams_by_source[locale][source_word].append((target_word, weight))
-                    delta_distribution[
-                        bigram_encoded_delta(words[target_word].weight, weight)
-                    ] += 1
+                    delta_distribution[bigram_encoded_delta(words[target_word].weight, weight)] += 1
                 continue
             count = len(items)
             ranked = sorted(items, key=lambda item: (-item[1], item[0]))
@@ -956,9 +941,7 @@ def write_heliboard_export(
                 target_weight = words[target_word].weight
                 weight = context_rank_bigram_frequency(target_weight, desired_probability)
                 bigrams_by_source[locale][source_word].append((target_word, weight))
-                delta_distribution[
-                    bigram_encoded_delta(target_weight, weight)
-                ] += 1
+                delta_distribution[bigram_encoded_delta(target_weight, weight)] += 1
 
     # Sort support words for deterministic output.
     support_payload = []
@@ -1152,8 +1135,7 @@ def write_heliboard_export(
                 "output_min": WEIGHT_MIN,
                 "output_max": WEIGHT_MAX,
                 "interpretation": (
-                    "relative log-count rank, not an Apple probability; "
-                    "quantised to 255 levels"
+                    "relative log-count rank, not an Apple probability; quantised to 255 levels"
                 ),
             },
             "bigram": {
@@ -1183,9 +1165,7 @@ def write_heliboard_export(
         },
         "totals": result.totals,
         "quarantine_counts_by_reason": dict(sorted(reason_counts.items())),
-        "locales": {
-            key: value.to_dict() for key, value in sorted(result.locales.items())
-        },
+        "locales": {key: value.to_dict() for key, value in sorted(result.locales.items())},
         "validation": {
             "combined_parser": "strict in-package parser",
             "dicttool_jar": str(Path(dicttool_jar).expanduser()) if dicttool_jar else None,
@@ -1193,8 +1173,7 @@ def write_heliboard_export(
             "issues": result.issues,
         },
         "privacy": (
-            "Private output; contains personal vocabulary and n-grams. "
-            "Do not commit or publish."
+            "Private output; contains personal vocabulary and n-grams. Do not commit or publish."
         ),
     }
     manifest_path = output_path / "manifest.json"

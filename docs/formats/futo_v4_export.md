@@ -19,6 +19,15 @@ apple-personal-<locale>.v4.zip
 The archive is accepted by the modified FUTO importer documented in
 [futo_v4_non_destructive_import.md](futo_v4_non_destructive_import.md).
 
+## Companion hardened FUTO fork
+
+The importer hardening and release build live in a separate FUTO Keyboard
+checkout, not in this repository. The prepared public-release commit is
+`27cd296b9`; its `V4_IMPORT_RELEASE.md` documents the pinned upstream base,
+reproducible build, signing, installation and FUTO Source First License
+requirements. The two repositories remain independent and are cross-referenced
+only through documentation.
+
 ## FUTO native dependency and licence separation
 
 The v4 container is written and read by an external bridge built against a

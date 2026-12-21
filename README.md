@@ -1,10 +1,10 @@
 # Apple Keyboard Migration
 
-**Research-stage project — not yet released, not yet published.**
+**Release candidate — not yet published. Final licence selection is pending.**
 
 An offline, local-first utility for recovering personalised Apple keyboard
-vocabulary and text replacements and exporting them to portable formats,
-starting with Gboard on Android.
+vocabulary and text replacements and exporting them to portable formats for
+Gboard, HeliBoard and a hardened FUTO Keyboard v4 import path.
 
 ## What works today
 
@@ -153,6 +153,7 @@ to an operator-chosen private directory (owner-only permissions).
 - [FUTO optimised dictionary and transformer interaction](docs/experiments/futo-optimised-device-transformer-2026-12-18.md)
 - [FUTO v4 dictionary exporter](docs/formats/futo_v4_export.md)
 - [Hardened FUTO release and imported dictionary device verification](docs/experiments/futo-hardened-device-verification-2026-12-21.md)
+- [Release readiness audit and licensing notes](docs/RELEASE_READINESS.md)
 - [iCloud dictionaries investigation](docs/formats/icloud_dictionaries.md)
 - [Artefact coverage matrix](docs/formats/coverage_matrix.md)
 - [Controlled typing experiments](docs/experiments/controlled_typing.md)

@@ -546,6 +546,32 @@ Read-only verification of FUTO checkout commit `8498ea643` and the installed
 * **Not verified**: private internal file contents, import-time logs after buffer
   rotation, typing performance or prediction quality.
 
+## 2026-12-21 — Public-release audit and preparation
+
+Audited both repositories and their Git history for personal vocabulary,
+n-grams, private paths, credentials, signing keys and release artefacts. Full
+report: [RELEASE_READINESS.md](RELEASE_READINESS.md).
+
+* **Passed**: 181 Apple Git blobs and 3,281 FUTO working-tree files scanned with
+  no exact private-file hashes, known dictionary hashes, sampled long n-grams or
+  sampled long vocabulary hits.
+* **Passed**: no tracked release keystore/password; expected upstream FUTO debug
+  keystore and standard dictionary assets remain. Only gitignored local
+  `keystore.properties` and `local.properties` contain machine paths.
+* **Passed**: Apple formatting was repaired; `ruff format --check`, `ruff check`,
+  `pytest` (135 passed) and `git diff --check` all pass.
+* **Passed**: FUTO clean release rebuild at `27cd296b9`, version
+  `0.1.30-appleimport-hardened-27cd296b9`, with `SOURCE_REVISION` and
+  `UPSTREAM_BASE_COMMIT` in BuildConfig; APK v2 signature and zipalign verified.
+* **Licensing**: FUTO Source First 1.1-kb permits free, non-commercial source/APK
+  distribution with notices, preserved payment functionality and a prominent
+  modification notice. An in-app Credits notice was added.
+* **Blocker**: the Apple repository has no `LICENSE` file and still declares
+  `LicenseRef-Proprietary`; the operator must choose and add the final licence
+  before publication.
+* **Not done**: no publish, push, install, dictionary regeneration or Macedonian
+  work.
+
 ## Next experiments
 
 * Controlled typing (see `docs/experiments/controlled_typing.md`) to confirm

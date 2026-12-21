@@ -158,9 +158,7 @@ def test_duplicate_words_and_bigrams_are_counted(tmp_path: Path) -> None:
     ]
     vocabulary_path = _write_jsonl(tmp_path / "vocabulary.jsonl", vocabulary)
     ngrams_path = _write_jsonl(tmp_path / "ngrams.jsonl", ngrams)
-    result = heliboard.write_heliboard_export(
-        vocabulary_path, ngrams_path, tmp_path / "out-dup"
-    )
+    result = heliboard.write_heliboard_export(vocabulary_path, ngrams_path, tmp_path / "out-dup")
     assert result.totals["vocabulary_unique"] == 2
     assert result.totals["vocabulary_duplicates_collapsed"] == 1
     assert result.totals["bigram_unique"] == 1

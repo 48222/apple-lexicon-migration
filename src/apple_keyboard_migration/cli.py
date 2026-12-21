@@ -140,9 +140,7 @@ def _build_parser() -> argparse.ArgumentParser:
     export_heliboard.add_argument(
         "--ngrams", required=True, help="private native-extraction ngrams.jsonl"
     )
-    export_heliboard.add_argument(
-        "--output", required=True, help="private output directory"
-    )
+    export_heliboard.add_argument("--output", required=True, help="private output directory")
     export_heliboard.add_argument(
         "--dictionary-type",
         default=heliboard_export.DEFAULT_DICTIONARY_TYPE,
@@ -622,9 +620,7 @@ def _run_export_futo(args: argparse.Namespace) -> int:
 
 def _run_validate_heliboard(args: argparse.Namespace) -> int:
     try:
-        report = heliboard_export.validate_heliboard_directory(
-            args.dir, dicttool_jar=args.dicttool
-        )
+        report = heliboard_export.validate_heliboard_directory(args.dir, dicttool_jar=args.dicttool)
     except (OSError, ValueError, heliboard_export.HeliBoardExportError) as exc:
         print(f"validation failed: {exc}", file=sys.stderr)
         return EXIT_FAIL

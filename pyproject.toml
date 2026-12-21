@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "apple-keyboard-migration"
 version = "0.1.0"
-description = "Offline, local-first research utility for Apple keyboard dictionary reverse-engineering and migration to Gboard."
+description = "Offline, local-first utility for Apple keyboard dictionary recovery and migration to Gboard, HeliBoard and FUTO Keyboard."
 readme = "README.md"
 requires-python = ">=3.11"
 license = "LicenseRef-Proprietary"
