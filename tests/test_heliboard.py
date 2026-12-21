@@ -184,6 +184,7 @@ def test_parser_rejects_missing_bigram_target(tmp_path: Path) -> None:
         " word=zavonex,f=10\n"
         "  bigram=missing,f=5\n",
         encoding="utf-8",
+        newline="\n",
     )
     with pytest.raises(heliboard.HeliBoardExportError, match="no word definition"):
         heliboard.parse_combined_file(path)
