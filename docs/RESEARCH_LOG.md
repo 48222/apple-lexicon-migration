@@ -572,6 +572,19 @@ report: [RELEASE_READINESS.md](RELEASE_READINESS.md).
 * **Not done**: no publish, push, install, dictionary regeneration or Macedonian
   work.
 
+## 2026-12-21 — MIT licence and v0.1.0 release preparation
+
+Independent code is now MIT-licensed. Added `LICENSE`, `THIRD_PARTY_NOTICES.md`,
+`CHANGELOG.md`, a public README and a categorised documentation index. Package
+metadata is MIT, project URLs and a clean-wheel CI job were added. Previous
+licence blocker is resolved.
+
+The full history audit found no personal vocabulary, n-grams, credentials,
+private keys, absolute user paths or sensitive tracked files. One personal
+author email remains in historical commit metadata; this is documented as an
+operator decision before publication. No history rewrite, publish, push, APK
+install, dictionary regeneration or Macedonian work was performed.
+
 ## Next experiments
 
 * Controlled typing (see `docs/experiments/controlled_typing.md`) to confirm

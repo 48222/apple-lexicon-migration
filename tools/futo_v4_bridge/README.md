@@ -57,6 +57,9 @@ kept outside the repository.
 
 ## Licence separation
 
-`futo_v4_bridge.cpp` is this project's glue code and is not FUTO source. The
-FUTO native core is built from the external checkout. Do not commit FUTO source,
-FUTO-derived binaries, or real dictionary data to this repository.
+`futo_v4_bridge.cpp` is this project's original glue code, licensed under MIT,
+and is not FUTO source. The FUTO native core is built from the external
+checkout and remains under the FUTO Source First License 1.1-kb. Do not commit
+FUTO source, FUTO-derived binaries, or real dictionary data to this repository.
+
+See `../../THIRD_PARTY_NOTICES.md` for the full third-party scope.

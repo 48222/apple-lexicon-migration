@@ -7,6 +7,11 @@ was generated.
 Related implementation: FUTO checkout commit
 `8498ea643` (`Harden imported v4 storage, validation and release build`).
 
+> Historical verification: this record covers an earlier locally issued build.
+> The later release-preparation FUTO commit is `27cd296b9`, versioned
+> `0.1.30-appleimport-hardened-27cd296b9`. The modified FUTO fork is not yet
+> publicly available.
+
 ## Installed release identity
 
 | Check | Result |

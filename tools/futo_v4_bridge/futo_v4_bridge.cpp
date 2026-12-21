@@ -5,7 +5,7 @@
  * pinned external FUTO Keyboard checkout and uses the upstream native v4
  * writer/reader implementation. FUTO source is not vendored in this repository.
  *
- * SPDX-License-Identifier: LicenseRef-Proprietary
+ * SPDX-License-Identifier: MIT
  */
 
 #include <cstdint>

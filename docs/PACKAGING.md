@@ -10,10 +10,11 @@
 ## Install from source
 
 ```bash
-git clone <repo-url> apple-keyboard-migration
+git clone https://github.com/48222/apple-lexicon-migration.git apple-keyboard-migration
 cd apple-keyboard-migration
 python3.11 -m venv .venv
 .venv/bin/pip install -e ".[dev]"      # includes pytest + ruff
+.venv/bin/akm --version
 .venv/bin/akm --help
 ```
 
@@ -28,7 +29,8 @@ with no dev tooling.
 ```
 
 The package uses a `src/` layout with setuptools; `[tool.setuptools.packages.find]`
-is configured with `where = ["src"]`.
+is configured with `where = ["src"]`. The sdist/wheel include `LICENSE` and
+`pyproject.toml` declares `license = "MIT"`.
 
 ## Running the tests / linters
 
@@ -39,7 +41,8 @@ is configured with `where = ["src"]`.
 ```
 
 CI (`.github/workflows/ci.yml`) runs the same on macOS, Linux and Windows
-across Python 3.11–3.13, using synthetic fixtures only.
+across Python 3.11–3.13, using synthetic fixtures only. A separate package job
+builds the sdist/wheel, installs the wheel and smoke-tests `akm --version`.
 
 ## Privacy defaults
 
@@ -47,5 +50,5 @@ across Python 3.11–3.13, using synthetic fixtures only.
   (default `~/KeyboardMigration-private/`, created owner-only on POSIX).
 * All word-bearing outputs are explicit (`extract`, `export`); every other
   command prints structural summaries only.
-* `.gitignore` excludes `.venv/`, `__pycache__/`, coverage artefacts and the
-  private working directory names.
+* `.gitignore` excludes `.venv/`, `__pycache__/`, coverage artefacts, editor
+  files, logs and the private working directory names.

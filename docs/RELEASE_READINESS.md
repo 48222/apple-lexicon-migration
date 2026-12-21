@@ -1,196 +1,140 @@
 # Release readiness audit
 
-Status: **release candidate prepared locally, not published or pushed**,
-2026-12-21.
+Status: **v0.1.0 public-release candidate prepared locally**, 2026-12-21.
 
-This audit covers:
+No repository visibility was changed, nothing was pushed or published, no GitHub
+release was created, no APK was installed, no personal dictionary was regenerated
+and no Macedonian work was started.
 
-- Apple Lexicon Migration repository
-- separate hardened FUTO Keyboard fork at
-  `27cd296b9` (`Prepare hardened FUTO fork for public release`)
+## Repository state
 
-No personal dictionary was regenerated, no APK was installed, no repository was
-published and no Macedonian work was started.
-
-## Repository independence
-
-The projects remain independent repositories:
-
-| Repository | Public state |
+| Item | State |
 |---|---|
-| Apple Lexicon Migration | local `main`; remote configured but nothing pushed |
-| Hardened FUTO fork | local `futo-v4-import`; upstream base `0e47cdaf`; nothing pushed |
+| Current branch | `main` |
+| Other local branches | none |
+| Tags at audit start | none |
+| Remote refs | `origin/main` only |
+| Remote | private GitHub `48222/apple-lexicon-migration` |
+| Working tree | clean before release edits |
+| FUTO checkout | separate repository; not modified by this preparation |
 
-They are cross-referenced only by documentation. The Apple repository does not
-vendor FUTO source. The FUTO fork does not include the Apple toolkit.
-
-The FUTO fork adds `V4_IMPORT_RELEASE.md` with reproducible build, signing,
-installation, upstream dependency and licence instructions, and points to the
-Apple project. The Apple FUTO documentation points to the separate fork and its
-release build.
+Only `main` and `origin/main` existed. The full object database, including
+unreachable objects, was scanned for sensitive content.
 
 ## Sensitive-artefact audit
 
-### Apple repository
-
 | Check | Result |
 |---|---|
-| Git blobs scanned | 181 |
+| Git blobs scanned | 190 |
+| Large blobs skipped | 0 |
 | Exact private extraction file hash hits | 0 |
 | Known private dictionary/header/body hash hits | 0 |
-| Private path or private-key string hits | 0 |
 | Sampled long real n-gram hits | 0 |
 | Sampled long real vocabulary hits | 0 |
-| Sensitive filenames in history | none |
+| Credentials/private-key patterns in files | 0 |
 | Tracked JSONL/dictionary/ZIP/APK/keystore/backup files | none |
-| Absolute local user path in history | none |
+| Sensitive filenames in history | none |
+| Absolute local user paths in history | none |
+| Current tree files scanned | 97 |
 
-The only `KeyboardMigration-private` references are the documented default
-private output directory and tests. They contain no user name, vocabulary or
-n-grams. These generic references occur across the history as part of the
-tool's documented private-output convention; there is no absolute local user
-path in history.
+Generic `KeyboardMigration-private` references are part of the documented
+private-output convention and contain no user name, vocabulary or n-grams.
+Three historical/documentation occurrences of generic strings such as
+`keystore.properties` and `futo-release` were found only in audit prose; they
+contain no credential or actual machine path.
 
-### Hardened FUTO fork
+### Author metadata
 
-| Check | Result |
-|---|---|
-| Working-tree files scanned | 3,281 |
-| Exact private extraction file hash hits | 0 |
-| Known private dictionary/header/body hash hits | 0 |
-| Sampled long real n-gram hits | 0 |
-| Release signing key or password tracked | none |
-| `keystore.properties` / `local.properties` tracked | none (gitignored) |
-| Sensitive APK/ZIP/JKS history filenames | none |
-| Personal paths in tracked files | none |
+All existing commits use one author/committer email address. It is a personal
+email address but not a credential. It remains in the Git commit objects and
+will be visible if the existing history is published. No history rewrite was
+performed because that changes every commit hash and was not explicitly
+approved. The operator should decide whether to:
 
-Expected upstream artefacts remain:
+- publish the existing metadata;
+- rewrite author/committer emails to a GitHub noreply address before publishing;
+- publish a sanitized release branch instead of the development history.
 
-- `java/shared.keystore` — upstream Android debug keystore, not the local
-  release key;
-- `java/res/raw/main.dict` and `empty.dict` — upstream standard dictionary
-  assets.
+This is the only remaining privacy decision found by the audit.
 
-The local release keystore, passwords and `keystore.properties` remain outside
-the repository.
+### Sensitive filenames and ignored local files
 
-One earlier hardening documentation commit (`8498ea643`) contained a generic
-`~/KeyboardMigration-private/futo-release/` reference. It has been sanitized in
-the current release-preparation commit. No absolute username, credential,
-signing key or personal content was present in that history.
+`.gitignore` excludes virtual environments, caches, coverage files, editor
+files, logs and private keyboard-data directories. No release keystore,
+password, token, APK, ZIP or dictionary is tracked.
 
-## Formatting and validation gates
+## Licensing
 
-Apple repository:
+Independently developed code is now MIT-licensed:
+
+- `LICENSE` added;
+- `pyproject.toml` uses `license = "MIT"` and includes `LICENSE` in distributions;
+- `tools/futo_v4_bridge/futo_v4_bridge.cpp` is marked `SPDX-License-Identifier: MIT`;
+- `THIRD_PARTY_NOTICES.md` records external boundaries.
+
+Third-party scope is preserved:
+
+- FUTO Keyboard is not bundled and remains under the FUTO Source First License
+  1.1-kb; the hardened FUTO fork is not publicly available yet.
+- AOSP `dicttool`/`apksigner` and development tools are external and remain under
+  their own licences.
+- Apple, Gboard, HeliBoard and FUTO are trademarks of their respective owners;
+  no affiliation or endorsement is claimed.
+
+## README, metadata and documentation
+
+- README rewritten for public users: installation, usage, compatibility,
+  verified results, privacy and limitations.
+- Gboard v2 is marked device-import verified; Gboard v1 experimental;
+  HeliBoard device-import verified; FUTO v4 exporter/importer verified with the
+  modified FUTO fork marked **not publicly available**.
+- `docs/README.md` provides a categorised documentation index without deleting
+  or rewriting research findings.
+- `CHANGELOG.md` records the v0.1.0 release.
+- `pyproject.toml` has MIT metadata, project URLs, updated description and
+  Python classifiers.
+- `akm --version` now reads the single package version source.
+- CI adds a packaging job that builds the sdist/wheel and installs the wheel.
+- `.gitignore` was expanded for public development.
+
+## Validation gates
+
+Local validation before the clean-checkout check:
 
 ```text
 ruff format --check src tests   passed
 ruff check src tests            passed
 pytest -q                       135 passed
+python -m build                 wheel + sdist built
 git diff --check                passed
 ```
 
-Three pre-existing files were reformatted to satisfy the CI formatting gate.
+A clean-checkout installation is performed after the release commit and is
+recorded in the final release report.
 
-FUTO fork:
+## Release artefacts
 
-```text
-:compileProductionReleaseKotlin   BUILD SUCCESSFUL
-:assembleProductionRelease        BUILD SUCCESSFUL
-JVM importer harness              all checks true, all 11 real archives
-APK signature                     v2 verified
-zipalign                          verified
-```
-
-## FUTO build identity
-
-Final clean release:
-
-```text
-package:        org.futo.inputmethod.latin.appleimport
-versionName:    0.1.30-appleimport-hardened-27cd296b9
-sourceRevision: 27cd296b9
-upstream base:  0e47cdaf7932c4899d0860d24c619167b791e92a
-```
-
-`BuildConfig.SOURCE_REVISION` and `BuildConfig.UPSTREAM_BASE_COMMIT` carry the
-same values. A dirty tracked tree is marked `-dirty` in the version.
-
-## Supported migration targets
-
-| Target | State |
-|---|---|
-| Gboard v2 | Reference-verified archive format; documented |
-| HeliBoard | Production export and device-import validation; weighted words/bigrams and compiled `.dict` |
-| FUTO Keyboard v4 | Production export and device-import validation; 11 locales, weighted 1- to 4-grams, native-readback verification |
-| Gboard v1 | Experimental/legacy writer; not reference-verified |
-| CSV / JSONL / text review exports | Private review formats, not device import formats |
-
-## Verified extraction capabilities
-
-- Read-only discovery across all macOS language-model directories.
-- Strict DynamicDictionary-9 parsing for all 11 recovered language models.
-- Strict `dynamic.dat` header validation; body remains unparsed.
-- Text replacements, LocalDictionary, dynamic-counts, iCloud CDT and baseline
-  ZIP inspection.
-- Private review export with provenance preserved.
-- Deterministic FUTO v4 generation with manifest ZIPs and native validation.
+- Version: `0.1.0`
+- Changelog: `CHANGELOG.md`
+- Licence: MIT
+- Planned local tag: `v0.1.0`
+- GitHub release: **not created**
+- Push/publish: **not performed**
 
 ## Remaining limitations
 
-- Apple `dynamic.dat` body and full typing history are not decoded.
-- Gboard v1 is not reference-verified.
-- FUTO transformer interaction is documented but everyday prediction quality is
-  not proven.
-- FUTO unigram calibration uses a canonical English standard-dictionary curve
-  for all locales.
+- `dynamic.dat` body and full iPhone typing history are not decoded.
+- Gboard v1 is experimental and not reference-verified.
+- FUTO v4 is limited to four-token contexts.
+- FUTO offline ranking does not guarantee everyday prediction quality.
+- FUTO unigram calibration uses a canonical destination curve for all locales.
 - FUTO backup restore retains the surrounding FUTO DataStore restore ordering.
-- The FUTO native bridge requires an external pinned upstream checkout.
-- No on-device release APK from this release-prep build was installed.
+- The hardened FUTO fork is not publicly available.
+- Author-email exposure in historical commit metadata remains an operator
+  decision.
 
-## Licensing review
+## Readiness
 
-### Hardened FUTO fork
-
-The FUTO Source First License 1.1-kb permits source/object distribution only
-free of charge and for non-commercial purposes. Modification is limited to
-non-commercial research/testing/hobby use. The release must keep `LICENSE.md`,
-`NOTICE`, copyright notices and payment functionality, and must include a
-prominent modification notice.
-
-This fork:
-
-- is non-commercial;
-- keeps the upstream licence and notices;
-- adds an in-app modification/non-affiliation notice to the Credits screen;
-- documents the modifications in `V4_IMPORT_MODIFICATIONS.md`;
-- does not remove payment functionality;
-- is not presented as official FUTO software.
-
-Subject to the operator's final legal review, the intended free/non-commercial
-source and APK distribution appears permitted by the upstream licence.
-
-### Apple repository
-
-**Blocker:** no `LICENSE` file exists and `pyproject.toml` still declares
-`LicenseRef-Proprietary`. The operator must choose and add the final licence
-before any public release. This audit does not choose a licence.
-
-## Release readiness
-
-| Area | Status |
-|---|---|
-| Sensitive-artefact audit | Passed |
-| Apple formatting/lint/tests | Passed |
-| FUTO compile/build/APK validation | Passed |
-| FUTO source revision in version | Passed |
-| Documentation and cross-references | Updated |
-| FUTO licence conditions | Met for free/non-commercial release, pending legal review |
-| Apple licence selection | **Outstanding blocker** |
-| Publication/push | Not performed |
-
-The FUTO fork is technically ready for a free, non-commercial source/APK
-release, subject to operator legal review and publication approval.
-
-The Apple repository is technically ready but **not publishable** until the
-operator selects and adds a licence.
+The Apple repository is technically and legally prepared for public release
+under MIT, except for the operator decision about historical author-email
+metadata and the final approval to change visibility/push/tag remotely.

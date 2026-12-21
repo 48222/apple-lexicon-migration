@@ -1,15 +1,15 @@
 # FUTO non-destructive v4 dictionary import
 
-Status: **local FUTO-specific design and validation**, 2026-12-18. The FUTO
-modification lives in a separate checkout and is **not** part of this
-repository. No phone installation, backup restore, or device change was made.
-No vocabulary is reproduced here.
+Status: **local FUTO-specific design and validation**, 2026-12-18, updated
+2026-12-21. The FUTO modification lives in a separate checkout and is **not**
+part of this repository. The hardened fork is not publicly available yet. No
+vocabulary is reproduced here.
 
 Upstream base: `futo-org/android-keyboard` at `0e47cda`.
 
-Local FUTO branch: `futo-v4-import`, commit `c658cf7ad`.
-Exported patch: `/tmp/futo-v4-import.patch` (SHA-256
-`d45b02e32b67959f3b29e0ad679cca4f3183ad3e942f52a635c3496656b80519`).
+Local FUTO branch: `futo-v4-import`. The initial commit was `c658cf7ad`;
+later hardening and release preparation are documented in the separate fork.
+No local patch export path or hash is distributed here.
 
 ## Goal
 

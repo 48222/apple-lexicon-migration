@@ -5,14 +5,15 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "apple-keyboard-migration"
 version = "0.1.0"
-description = "Offline, local-first utility for Apple keyboard dictionary recovery and migration to Gboard, HeliBoard and FUTO Keyboard."
+description = "Offline, local-first Apple keyboard dictionary recovery and migration tool for Gboard, HeliBoard and FUTO Keyboard."
 readme = "README.md"
 requires-python = ">=3.11"
-license = "LicenseRef-Proprietary"
-authors = [{ name = "apple-keyboard-migration contributors" }]
-keywords = ["keyboard", "dictionary", "reverse-engineering", "gboard", "privacy"]
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Apple Lexicon Migration contributors" }]
+keywords = ["keyboard", "dictionary", "reverse-engineering", "gboard", "heliboard", "futo", "privacy"]
 classifiers = [
-    "Development Status :: 2 - Pre-Alpha",
+    "Development Status :: 3 - Alpha",
     "Environment :: Console",
     "Intended Audience :: End Users/Desktop",
     "Operating System :: MacOS",
@@ -23,8 +24,15 @@ classifiers = [
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Topic :: Utilities",
+    "Topic :: Security",
 ]
 dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/48222/apple-lexicon-migration"
+Repository = "https://github.com/48222/apple-lexicon-migration"
+Issues = "https://github.com/48222/apple-lexicon-migration/issues"
+Changelog = "https://github.com/48222/apple-lexicon-migration/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 dev = [

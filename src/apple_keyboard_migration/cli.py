@@ -13,6 +13,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from . import __version__
 from .discovery import (
     DiscoveredSource,
     aggregate_counts,
@@ -52,12 +53,12 @@ def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="akm",
         description=(
-            "Offline, local-first research utility for Apple keyboard dictionary "
-            "reverse-engineering and migration to Gboard. Structural output only; "
-            "words are never printed."
+            "Offline, local-first Apple keyboard dictionary recovery and migration "
+            "tool. Supports Gboard, HeliBoard and FUTO v4 workflows. Structural "
+            "output only; words are never printed."
         ),
     )
-    parser.add_argument("--version", action="version", version="akm 0.1.0")
+    parser.add_argument("--version", action="version", version=f"akm {__version__}")
     subparsers = parser.add_subparsers(dest="command", required=True)
 
     discover = subparsers.add_parser("discover", help="discover keyboard artefacts read-only")

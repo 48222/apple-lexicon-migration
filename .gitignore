@@ -6,6 +6,7 @@ __pycache__/
 build/
 dist/
 .eggs/
+sdist/
 
 # Virtual environments
 .venv/
@@ -17,6 +18,8 @@ env/
 .ruff_cache/
 .mypy_cache/
 .coverage
+.coverage.*
+coverage.xml
 htmlcov/
 
 # Private keyboard data must never enter the repository.
@@ -27,6 +30,14 @@ private/
 *.private/
 *.snapshot/
 
+# Editors
+.idea/
+.vscode/
+*.swp
+*.swo
+
 # Local scratch
 *.tmp
+*.log
+*.prof
 .DS_Store

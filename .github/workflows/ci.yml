@@ -3,15 +3,22 @@ name: CI
 on:
   push:
     branches: [main]
+    tags: ["v*"]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   test:
     name: Python ${{ matrix.python-version }} on ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -25,8 +32,36 @@ jobs:
           python-version: ${{ matrix.python-version }}
           cache: pip
       - name: Install package with dev dependencies
-        run: python -m pip install --upgrade pip && python -m pip install -e ".[dev]"
-      - name: Lint with ruff
-        run: ruff check src tests && ruff format --check src tests
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+      - name: Lint and format check
+        run: |
+          ruff check src tests
+          ruff format --check src tests
       - name: Run tests (offline, synthetic fixtures only)
         run: python -m pytest -v
+
+  package:
+    name: Build and install distribution
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install build tooling
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install build
+      - name: Build sdist and wheel
+        run: python -m build
+      - name: Install built wheel and smoke test
+        run: |
+          python -m pip install --force-reinstall --no-deps dist/*.whl
+          akm --version
+          python -m pip check
