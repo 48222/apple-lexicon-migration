@@ -589,7 +589,7 @@ install, dictionary regeneration or Macedonian work was performed.
 
 Rewrote all reachable Git author and committer email addresses to
 `91550454+48222@users.noreply.github.com`, preserving commit names, messages and
-dates. Verified the rewritten 38-commit sequence against a pre-rewrite bundle.
+dates. Verified the full rewritten commit sequence against a pre-rewrite bundle.
 Purged local reflogs and unreachable objects. Recreated the annotated `v0.1.0`
 tag against the sanitised release commit.
 

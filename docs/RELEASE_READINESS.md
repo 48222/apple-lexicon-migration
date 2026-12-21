@@ -53,8 +53,8 @@ GitHub-provided noreply address:
 ```
 
 Author names, commit messages and author/committer dates were preserved. The
-rewrite was verified against a pre-rewrite bundle: 38 commits, identical
-message/date/name sequence, only commit hashes and email addresses changed.
+rewrite was verified against a pre-rewrite bundle: the full commit sequence,
+identical message/date/name sequence, only commit hashes and email addresses changed.
 Local reflogs, original refs and unreachable old objects were purged.
 
 The old private history may remain in GitHub's internal object storage until
