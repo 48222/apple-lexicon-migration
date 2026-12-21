@@ -47,7 +47,9 @@ release build.
 
 The only `KeyboardMigration-private` references are the documented default
 private output directory and tests. They contain no user name, vocabulary or
-n-grams.
+n-grams. These generic references occur across the history as part of the
+tool's documented private-output convention; there is no absolute local user
+path in history.
 
 ### Hardened FUTO fork
 
@@ -71,6 +73,11 @@ Expected upstream artefacts remain:
 
 The local release keystore, passwords and `keystore.properties` remain outside
 the repository.
+
+One earlier hardening documentation commit (`8498ea643`) contained a generic
+`~/KeyboardMigration-private/futo-release/` reference. It has been sanitized in
+the current release-preparation commit. No absolute username, credential,
+signing key or personal content was present in that history.
 
 ## Formatting and validation gates
 
