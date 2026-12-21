@@ -152,6 +152,7 @@ to an operator-chosen private directory (owner-only permissions).
 - [Apple-to-FUTO prediction weight mapping](docs/experiments/futo-weight-mapping-2026-12-18.md)
 - [FUTO optimised dictionary and transformer interaction](docs/experiments/futo-optimised-device-transformer-2026-12-18.md)
 - [FUTO v4 dictionary exporter](docs/formats/futo_v4_export.md)
+- [Hardened FUTO release and imported dictionary device verification](docs/experiments/futo-hardened-device-verification-2026-12-21.md)
 - [iCloud dictionaries investigation](docs/formats/icloud_dictionaries.md)
 - [Artefact coverage matrix](docs/formats/coverage_matrix.md)
 - [Controlled typing experiments](docs/experiments/controlled_typing.md)

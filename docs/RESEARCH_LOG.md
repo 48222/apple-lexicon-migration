@@ -523,6 +523,29 @@ write-up: [formats/futo_v4_export.md](formats/futo_v4_export.md).
 * **Not verified**: device import of the newly generated archives or everyday
   prediction quality. No phone or FUTO application change was made.
 
+## 2026-12-21 — Hardened release APK and imported dictionary device verification
+
+Read-only verification of FUTO checkout commit `8498ea643` and the installed
+`org.futo.inputmethod.latin.appleimport` release. Full write-up:
+[experiments/futo-hardened-device-verification-2026-12-21.md](experiments/futo-hardened-device-verification-2026-12-21.md).
+
+* **Confirmed**: installed APK hash matches the local release build, v2
+  signature verifies with the local release certificate, no `DEBUGGABLE` flag
+  or `application-debuggable`, and no `INTERNET`/`ACCESS_NETWORK_STATE`
+  permissions.
+* **Confirmed**: the release app is the active IME. Its Languages screen reports
+  `Built-in Dictionary`, `Apple personal (en) (Imported)` and the English
+  transformer model simultaneously.
+* **Confirmed**: no external legacy `imported_v4` residue; private internal
+  storage and `/proc/<pid>/maps` were not readable and were not bypassed.
+* **Confirmed**: no release-package crash, ANR, JNI, `BinaryDictionary` or
+  `DictionaryFactory` errors in the retained diagnostics; crash buffer empty.
+* **Confirmed**: the research build remains installed at its original timestamps
+  and debug signature; no official FUTO package is installed. The release did
+  not update, replace or remove either.
+* **Not verified**: private internal file contents, import-time logs after buffer
+  rotation, typing performance or prediction quality.
+
 ## Next experiments
 
 * Controlled typing (see `docs/experiments/controlled_typing.md`) to confirm
