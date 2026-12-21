@@ -109,8 +109,20 @@ python -m build                 wheel + sdist built
 git diff --check                passed
 ```
 
-A clean-checkout installation is performed after the release commit and is
-recorded in the final release report.
+Clean-checkout verification was performed in a fresh clone of the release
+commit:
+
+```text
+git clone --no-hardlinks <local-release-repo> /tmp/akm-clean-release
+python -m venv .venv
+pip install ".[dev]"
+akm --version                         akm 0.1.0
+pytest -q                             135 passed
+ruff check / ruff format --check      passed
+python -m build                       sdist + wheel built
+wheel metadata                        Version 0.1.0, License-Expression: MIT
+clone git status                      clean
+```
 
 ## Release artefacts
 
