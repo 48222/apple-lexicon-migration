@@ -585,6 +585,20 @@ author email remains in historical commit metadata; this is documented as an
 operator decision before publication. No history rewrite, publish, push, APK
 install, dictionary regeneration or Macedonian work was performed.
 
+## 2026-12-21 — History email sanitisation and final publication prep
+
+Rewrote all reachable Git author and committer email addresses to
+`91550454+48222@users.noreply.github.com`, preserving commit names, messages and
+dates. Verified the rewritten 38-commit sequence against a pre-rewrite bundle.
+Purged local reflogs and unreachable objects. Recreated the annotated `v0.1.0`
+tag against the sanitised release commit.
+
+No vocabulary, n-grams, credentials, private keys or absolute user paths were
+found. Generic `KeyboardMigration-private` references remain part of the
+documented private-output convention. No push, visibility change, GitHub
+release, PyPI upload, FUTO modification or Macedonian work was performed in
+this step.
+
 ## Next experiments
 
 * Controlled typing (see `docs/experiments/controlled_typing.md`) to confirm

@@ -45,17 +45,21 @@ contain no credential or actual machine path.
 
 ### Author metadata
 
-All existing commits use one author/committer email address. It is a personal
-email address but not a credential. It remains in the Git commit objects and
-will be visible if the existing history is published. No history rewrite was
-performed because that changes every commit hash and was not explicitly
-approved. The operator should decide whether to:
+All reachable commit author and committer email addresses were rewritten to the
+GitHub-provided noreply address:
 
-- publish the existing metadata;
-- rewrite author/committer emails to a GitHub noreply address before publishing;
-- publish a sanitized release branch instead of the development history.
+```text
+91550454+48222@users.noreply.github.com
+```
 
-This is the only remaining privacy decision found by the audit.
+Author names, commit messages and author/committer dates were preserved. The
+rewrite was verified against a pre-rewrite bundle: 38 commits, identical
+message/date/name sequence, only commit hashes and email addresses changed.
+Local reflogs, original refs and unreachable old objects were purged.
+
+The old private history may remain in GitHub's internal object storage until
+the force-push and any server-side garbage collection; a guaranteed purge of
+unreachable server objects may require GitHub support.
 
 ### Sensitive filenames and ignored local files
 
@@ -148,5 +152,5 @@ clone git status                      clean
 ## Readiness
 
 The Apple repository is technically and legally prepared for public release
-under MIT, except for the operator decision about historical author-email
-metadata and the final approval to change visibility/push/tag remotely.
+under MIT. Author-email metadata has been sanitised. The remaining steps are the
+authorised push/force-with-lease, visibility change and GitHub release creation.
