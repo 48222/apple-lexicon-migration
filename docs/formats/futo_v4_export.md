@@ -21,12 +21,45 @@ The archive is accepted by the modified FUTO importer documented in
 
 ## Companion hardened FUTO fork
 
-The importer hardening and release build live in a separate FUTO Keyboard
-checkout, not in this repository. The prepared public-release commit is
-`27cd296b9`; its `V4_IMPORT_RELEASE.md` documents the pinned upstream base,
-reproducible build, signing, installation and FUTO Source First License
-requirements. The two repositories remain independent and are cross-referenced
-only through documentation.
+The importer hardening lives in a separate, public FUTO Keyboard fork:
+
+```text
+source:  https://github.com/48222/android-keyboard
+branch:  public-fork (default)
+upstream parent: https://github.com/futo-org/android-keyboard
+```
+
+- [Fork README](https://github.com/48222/android-keyboard/blob/public-fork/README.md)
+- [Reproducible build, signing and installation](https://github.com/48222/android-keyboard/blob/public-fork/V4_IMPORT_RELEASE.md)
+- [Fork source tree](https://github.com/48222/android-keyboard/tree/public-fork)
+
+**Source availability:** public.
+**APK availability:** no public fork APK release is provided yet. Build and sign
+from source with an operator-controlled release key. The fork uses application
+ID `org.futo.inputmethod.latin.appleimport` and a v2-signed release APK.
+
+The two repositories remain independent and are cross-referenced only through
+documentation.
+
+## Building, installing and importing
+
+1. Generate an archive for the device language with `akm export-futo`. The
+   archive contains `futo-v4-dictionary.json`, one `.header` and one `.body`.
+2. Build and install the compatible hardened FUTO fork from source, or use a
+   locally built compatible APK. Upstream unmodified FUTO does not accept these
+   archives.
+3. In FUTO, open **Languages**, choose the current language, and use the
+   resource-import action to select `apple-personal-<locale>.v4.zip`.
+4. Confirm the archive language matches the selected keyboard language. The
+   hardened importer validates hashes, size limits, format flags and locale
+   before activating it.
+5. FUTO reports the imported dictionary alongside the standard dictionary and
+   transformer. Remove it through the same Languages screen if needed.
+
+The importer keeps the archive's dictionary in internal app storage, preserves
+the previous dictionary until validation succeeds and excludes imported data
+from automatic cloud/device backup. See the fork's
+`V4_IMPORT_RELEASE.md` and `V4_IMPORT_HARDENING.md` for details.
 
 ## FUTO native dependency and licence separation
 

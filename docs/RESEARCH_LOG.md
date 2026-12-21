@@ -599,6 +599,17 @@ documented private-output convention. No push, visibility change, GitHub
 release, PyPI upload, FUTO modification or Macedonian work was performed in
 this step.
 
+## 2026-12-21 — FUTO fork published and Apple docs linked
+
+The hardened FUTO importer source is now public at
+<https://github.com/48222/android-keyboard> (default branch `public-fork`).
+Apple documentation now links the fork README, reproducible build/installation
+guide and compatible v4 archive import procedure. Source availability is
+distinguished from APK availability: no public fork APK release is provided,
+and users must build/sign from source.
+
+The existing Apple `v0.1.0` tag and GitHub release were not modified.
+
 ## Next experiments
 
 * Controlled typing (see `docs/experiments/controlled_typing.md`) to confirm

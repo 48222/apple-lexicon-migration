@@ -1,6 +1,7 @@
 # Release readiness audit
 
-Status: **v0.1.0 public-release candidate prepared locally**, 2026-12-21.
+Status: **v0.1.0 published publicly**, 2026-12-21; documentation refreshed to
+record the public FUTO fork.
 
 No repository visibility was changed, nothing was pushed or published, no GitHub
 release was created, no APK was installed, no personal dictionary was regenerated
@@ -79,7 +80,9 @@ Independently developed code is now MIT-licensed:
 Third-party scope is preserved:
 
 - FUTO Keyboard is not bundled and remains under the FUTO Source First License
-  1.1-kb; the hardened FUTO fork is not publicly available yet.
+  1.1-kb. The hardened FUTO fork source is public at
+  <https://github.com/48222/android-keyboard>; no public fork APK release is
+  provided.
 - AOSP `dicttool`/`apksigner` and development tools are external and remain under
   their own licences.
 - Apple, Gboard, HeliBoard and FUTO are trademarks of their respective owners;
@@ -91,7 +94,8 @@ Third-party scope is preserved:
   verified results, privacy and limitations.
 - Gboard v2 is marked device-import verified; Gboard v1 experimental;
   HeliBoard device-import verified; FUTO v4 exporter/importer verified with the
-  modified FUTO fork marked **not publicly available**.
+  public fork source linked directly and the absence of a public fork APK
+  release stated explicitly.
 - `docs/README.md` provides a categorised documentation index without deleting
   or rewriting research findings.
 - `CHANGELOG.md` records the v0.1.0 release.
@@ -133,9 +137,9 @@ clone git status                      clean
 - Version: `0.1.0`
 - Changelog: `CHANGELOG.md`
 - Licence: MIT
-- Planned local tag: `v0.1.0`
-- GitHub release: **not created**
-- Push/publish: **not performed**
+- Tag: `v0.1.0`
+- GitHub release: created
+- Push/publish: completed
 
 ## Remaining limitations
 
@@ -145,12 +149,11 @@ clone git status                      clean
 - FUTO offline ranking does not guarantee everyday prediction quality.
 - FUTO unigram calibration uses a canonical destination curve for all locales.
 - FUTO backup restore retains the surrounding FUTO DataStore restore ordering.
-- The hardened FUTO fork is not publicly available.
-- Author-email exposure in historical commit metadata remains an operator
-  decision.
+- The hardened FUTO fork source is public, but no public fork APK release is
+  provided; users must build and sign from source.
 
 ## Readiness
 
-The Apple repository is technically and legally prepared for public release
-under MIT. Author-email metadata has been sanitised. The remaining steps are the
-authorised push/force-with-lease, visibility change and GitHub release creation.
+The Apple repository is public under MIT with a verified v0.1.0 release and
+sanitised author metadata. The FUTO fork source is also public and linked from
+the documentation; no FUTO APK release is published.

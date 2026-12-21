@@ -28,8 +28,10 @@ must independently comply with the FUTO licence, including its free,
 non-commercial distribution, notice-preservation and modification-notice
 requirements.
 
-The hardened FUTO fork is a separate repository and is not publicly available
-at the time of this v0.1.0 preparation.
+The hardened FUTO fork source is public at
+<https://github.com/48222/android-keyboard> under the FUTO Source First License
+1.1-kb. No public fork APK release is provided; any binary must be built and
+signed by the operator under the same licence terms.
 
 ## Optional external tools
 

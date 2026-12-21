@@ -33,6 +33,7 @@ navigation path.
 - [FUTO v4 native feasibility](formats/futo_v4_native_feasibility.md)
 - [FUTO non-destructive import design](formats/futo_v4_non_destructive_import.md)
 - [FUTO user-history format](formats/futo_user_history.md)
+- [Public FUTO Apple Import fork](https://github.com/48222/android-keyboard) — source available; no public fork APK release
 
 ## Verified experiments
 

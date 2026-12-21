@@ -32,12 +32,17 @@ everyday suggestions.
 | **Gboard v2** | Device-import verified: 7,238/7,238 entries retained byte-identically through a full import/export cycle. |
 | **Gboard v1** | Experimental legacy writer; not reference-verified. |
 | **HeliBoard** | Device-import verified for additive dictionaries; binary word/bigram retention audited. |
-| **FUTO Keyboard v4** | Exporter and hardened importer validated on-device for all 11 extracted locales, with native readback of 1- to 4-grams. The modified FUTO fork is **not yet publicly available**. |
+| **FUTO Keyboard v4** | Exporter and hardened importer validated on-device for all 11 extracted locales. The importer **source** is public in the [Apple Import Fork](https://github.com/48222/android-keyboard); no public fork APK release is provided yet. |
 | **CSV / JSONL / text** | Private review formats; not directly importable by keyboard apps. |
 
-FUTO output requires a separately built native bridge against the pinned
-upstream FUTO source, and a compatible hardened FUTO importer. No FUTO source,
-binary or signing key is distributed in this repository.
+FUTO output requires a separately built native bridge against pinned upstream
+FUTO source and the public hardened importer fork. No FUTO source, binary or
+signing key is distributed in this repository.
+
+- **Source:** [48222/android-keyboard](https://github.com/48222/android-keyboard), default branch `public-fork`
+- **Build instructions:** [V4_IMPORT_RELEASE.md](https://github.com/48222/android-keyboard/blob/public-fork/V4_IMPORT_RELEASE.md)
+- **APK availability:** no public fork APK release is provided yet; build and sign from source with your own release key.
+- **Compatible import procedure:** [FUTO importer setup](docs/formats/futo_v4_export.md#building-installing-and-importing)
 
 ## Installation
 
@@ -92,7 +97,8 @@ akm export-heliboard \
 
 ### FUTO v4
 
-Build the bridge from an operator-supplied FUTO checkout first; see
+Generate a validated archive with the native bridge. Build the bridge from an
+operator-supplied FUTO checkout first; see
 [`tools/futo_v4_bridge/README.md`](tools/futo_v4_bridge/README.md).
 
 ```bash
@@ -102,6 +108,11 @@ akm export-futo \
   --output ~/KeyboardMigration-private/futo-v4-export \
   --bridge tools/futo_v4_bridge/build/futo_v4_bridge
 ```
+
+The compatible FUTO importer **source** is public at
+[48222/android-keyboard](https://github.com/48222/android-keyboard). Build and
+sign it using the fork's instructions, or use a compatible locally built APK.
+No public fork APK release is provided.
 
 ## Verified results
 

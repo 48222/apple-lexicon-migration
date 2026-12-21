@@ -9,8 +9,8 @@ Related implementation: FUTO checkout commit
 
 > Historical verification: this record covers an earlier locally issued build.
 > The later release-preparation FUTO commit is `27cd296b9`, versioned
-> `0.1.30-appleimport-hardened-27cd296b9`. The modified FUTO fork is not yet
-> publicly available.
+> `0.1.30-appleimport-hardened-27cd296b9`. The modified FUTO fork source is now
+> public at <https://github.com/48222/android-keyboard>.
 
 ## Installed release identity
 

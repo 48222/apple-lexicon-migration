@@ -17,8 +17,9 @@ First public-release candidate.
   context-rank bigram mapping.
 - FUTO v4 exporter with deterministic manifest ZIPs, weighted unigrams through
   4-grams and native-readback validation.
-- Hardened FUTO v4 importer changes and native bridge, documented separately in
-  the independent FUTO fork; the fork is not yet publicly available.
+- Hardened FUTO v4 importer changes and native bridge, documented in the
+  separate public FUTO fork at <https://github.com/48222/android-keyboard>;
+  fork source is public, but no public fork APK release is provided.
 - Privacy-oriented output permissions, quarantine reports and structural-only
   command output.
 - CI across macOS, Linux and Windows for Python 3.11, 3.12 and 3.13.
